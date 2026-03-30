@@ -3,1604 +3,731 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Australia's Fuel Supply - An Interactive Investigation</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<title>Australia's Fuel Supply</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
-:root {
-    --bg: #060a13;
-    --bg-card: rgba(15,20,35,0.7);
-    --bg-glass: rgba(20,28,50,0.5);
-    --accent: #3b82f6;
-    --accent2: #60a5fa;
-    --danger: #ef4444;
-    --warn: #f59e0b;
-    --ok: #10b981;
-    --text: #e2e8f0;
-    --muted: #64748b;
-    --dim: #334155;
-    --glow-blue: 0 0 40px rgba(59,130,246,0.3);
-    --glow-red: 0 0 40px rgba(239,68,68,0.25);
-    --glass-border: rgba(255,255,255,0.06);
-    --glass-hover: rgba(30,40,70,0.7);
-    --table-hover: rgba(59,130,246,0.04);
-    --nav-bg: rgba(6,10,19,0.85);
-    --nav-border: rgba(255,255,255,0.05);
-    --nav-link-hover: rgba(255,255,255,0.06);
-    --imp-track: rgba(255,255,255,0.06);
-    --globe-wire: 0x1a2744;
-    --globe-glow: 0x3b82f6;
+:root{
+  --bg:#060a13;--bg2:rgba(15,20,35,0.7);--glass:rgba(20,28,50,0.5);
+  --accent:#3b82f6;--accent2:#60a5fa;--red:#ef4444;--amber:#f59e0b;--green:#10b981;
+  --text:#e2e8f0;--muted:#64748b;--dim:#334155;
+  --border:rgba(255,255,255,0.06);--hover:rgba(30,40,70,0.7);
 }
 [data-theme="light"]{
-    --bg: #f0f4f8;
-    --bg-card: rgba(255,255,255,0.8);
-    --bg-glass: rgba(255,255,255,0.6);
-    --accent: #2563eb;
-    --accent2: #3b82f6;
-    --danger: #dc2626;
-    --warn: #d97706;
-    --ok: #059669;
-    --text: #1e293b;
-    --muted: #64748b;
-    --dim: #94a3b8;
-    --glow-blue: 0 0 30px rgba(37,99,235,0.15);
-    --glow-red: 0 0 30px rgba(220,38,38,0.12);
-    --glass-border: rgba(0,0,0,0.08);
-    --glass-hover: rgba(240,244,248,0.9);
-    --table-hover: rgba(37,99,235,0.04);
-    --nav-bg: rgba(240,244,248,0.92);
-    --nav-border: rgba(0,0,0,0.06);
-    --nav-link-hover: rgba(0,0,0,0.05);
-    --imp-track: rgba(0,0,0,0.06);
-    --globe-wire: 0x93a3bf;
-    --globe-glow: 0x2563eb;
+  --bg:#f0f4f8;--bg2:rgba(255,255,255,0.8);--glass:rgba(255,255,255,0.6);
+  --accent:#2563eb;--accent2:#3b82f6;--red:#dc2626;--amber:#d97706;--green:#059669;
+  --text:#1e293b;--muted:#64748b;--dim:#94a3b8;
+  --border:rgba(0,0,0,0.08);--hover:rgba(240,244,248,0.9);
 }
 *{margin:0;padding:0;box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{
-    font-family:'Inter',system-ui,sans-serif;
-    background:var(--bg);
-    color:var(--text);
-    overflow-x:hidden;
-    line-height:1.65;
-}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;line-height:1.65}
 
-/* --- PROGRESS BAR --- */
-#progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--warn));z-index:999;width:0;transition:width .15s}
+/* progress */
+#progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--amber));z-index:999;width:0}
 
-/* --- FLOATING NAV --- */
-.fnav{
-    position:fixed;top:0;left:0;right:0;z-index:900;
-    padding:10px 24px;
-    background:var(--nav-bg);
-    backdrop-filter:blur(16px);
-    border-bottom:1px solid var(--nav-border);
-    display:flex;align-items:center;gap:20px;
-    transform:translateY(-100%);
-    transition:transform .3s;
-}
-.fnav.show{transform:translateY(0)}
-.fnav-title{font-weight:800;font-size:.85em;color:var(--accent2);white-space:nowrap}
-.fnav-links{display:flex;gap:4px;overflow-x:auto;flex:1}
-.fnav-links a{
-    color:var(--muted);font-size:.75em;text-decoration:none;
-    padding:6px 12px;border-radius:6px;white-space:nowrap;
-    transition:all .2s;
-}
-.fnav-links a:hover,.fnav-links a.active{color:var(--text);background:var(--nav-link-hover)}
+/* nav */
+.nav{position:fixed;top:0;left:0;right:0;z-index:900;padding:10px 24px;background:rgba(6,10,19,0.85);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:16px;transform:translateY(-100%);transition:transform .3s}
+[data-theme="light"] .nav{background:rgba(240,244,248,0.92)}
+.nav.show{transform:translateY(0)}
+.nav-title{font-weight:800;font-size:.85em;color:var(--accent2);white-space:nowrap}
+.nav-links{display:flex;gap:4px;overflow-x:auto;flex:1}
+.nav-links a{color:var(--muted);font-size:.72em;text-decoration:none;padding:5px 10px;border-radius:6px;white-space:nowrap;transition:all .2s}
+.nav-links a:hover,.nav-links a.active{color:var(--text);background:rgba(255,255,255,0.06)}
+[data-theme="light"] .nav-links a:hover,[data-theme="light"] .nav-links a.active{background:rgba(0,0,0,0.05)}
 
-/* --- HERO --- */
-#hero{
-    position:relative;height:100vh;display:flex;
-    align-items:center;justify-content:center;
-    overflow:hidden;
-}
-#globe-canvas{position:absolute;inset:0;z-index:0}
-.hero-content{
-    position:relative;z-index:2;text-align:center;
-    padding:0 20px;
-}
-.hero-content h1{
-    font-size:clamp(2.5em,7vw,5em);font-weight:900;
-    background:linear-gradient(135deg,#60a5fa 0%,#f59e0b 50%,#ef4444 100%);
-    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
-    background-clip:text;line-height:1.1;margin-bottom:16px;
-}
-.hero-content p{color:var(--muted);font-size:clamp(1em,2vw,1.3em);max-width:600px;margin:0 auto}
-.hero-scroll{
-    position:absolute;bottom:40px;left:50%;transform:translateX(-50%);
-    z-index:2;color:var(--muted);font-size:.85em;text-align:center;
-    animation:bob 2s ease-in-out infinite;
-}
-.hero-scroll span{display:block;font-size:1.6em;margin-top:4px}
+/* hero */
+#hero{position:relative;height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 60% 40%,rgba(59,130,246,0.08),transparent 60%),radial-gradient(ellipse at 30% 70%,rgba(239,68,68,0.05),transparent 50%)}
+[data-theme="light"] #hero{background:radial-gradient(ellipse at 60% 40%,rgba(37,99,235,0.06),transparent 60%)}
+.hero-grid{position:absolute;inset:0;background-image:radial-gradient(circle,var(--dim) 1px,transparent 1px);background-size:40px 40px;opacity:0.15}
+.hero-content{position:relative;z-index:2;text-align:center;padding:0 20px}
+.hero-content h1{font-size:clamp(2.5em,7vw,5em);font-weight:900;background:linear-gradient(135deg,#60a5fa 0%,#f59e0b 50%,#ef4444 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1.1;margin-bottom:16px}
+.hero-content p{color:var(--muted);font-size:clamp(1em,2vw,1.25em);max-width:560px;margin:0 auto}
+.hero-scroll{position:absolute;bottom:36px;left:50%;transform:translateX(-50%);z-index:2;color:var(--muted);font-size:.85em;text-align:center;animation:bob 2s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(8px)}}
-.hero-overlay{
-    position:absolute;inset:0;z-index:1;
-    background:radial-gradient(ellipse at center,transparent 30%,var(--bg) 75%);
-    pointer-events:none;
-}
 
-/* --- SECTIONS --- */
-.sect{
-    position:relative;
-    padding:120px 20px;
-    max-width:1200px;
-    margin:0 auto;
-}
-.sect-full{max-width:none;padding-left:0;padding-right:0}
-.sect-label{
-    font-family:'JetBrains Mono',monospace;
-    font-size:.7em;letter-spacing:3px;text-transform:uppercase;
-    color:var(--accent);margin-bottom:12px;
-}
-.sect h2{
-    font-size:clamp(2em,5vw,3.2em);font-weight:900;
-    line-height:1.15;margin-bottom:16px;
-}
-.sect h2 .hl{
-    background:linear-gradient(135deg,var(--accent),var(--accent2));
-    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
-}
-.sect h2 .hl-red{
-    background:linear-gradient(135deg,var(--warn),var(--danger));
-    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
-}
-.sect .lead{color:var(--muted);font-size:1.15em;max-width:700px;margin-bottom:48px}
+/* sections */
+.s{padding:100px 20px;max-width:1100px;margin:0 auto}
+.s-wide{max-width:1400px}
+.tag{font-family:'JetBrains Mono',monospace;font-size:.7em;letter-spacing:3px;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+.s h2{font-size:clamp(1.8em,4.5vw,2.8em);font-weight:900;line-height:1.15;margin-bottom:14px}
+.hl{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hl-r{background:linear-gradient(135deg,var(--amber),var(--red));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.lead{color:var(--muted);font-size:1.1em;max-width:680px;margin-bottom:40px}
+.divider{height:1px;max-width:1100px;margin:0 auto;background:linear-gradient(90deg,transparent,rgba(59,130,246,0.15),transparent)}
 
-/* --- CARDS --- */
-.glass{
-    background:var(--bg-glass);
-    backdrop-filter:blur(12px);
-    border:1px solid var(--glass-border);
-    border-radius:16px;
-    padding:28px;
-    transition:transform .25s,border-color .25s,box-shadow .25s;
-}
-.glass:hover{
-    transform:translateY(-3px);
-    border-color:rgba(59,130,246,0.3);
-    box-shadow:var(--glow-blue);
-}
-.glass-red:hover{border-color:rgba(239,68,68,0.3);box-shadow:var(--glow-red)}
+/* cards */
+.card{background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--border);border-radius:14px;padding:24px;transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translateY(-2px);box-shadow:0 0 30px rgba(59,130,246,0.15)}
+.card h3{font-size:.95em;margin-bottom:12px}
 
-/* --- STAT COUNTERS --- */
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:48px}
-.stat{text-align:center;padding:32px 16px}
-.stat .num{
-    font-family:'JetBrains Mono',monospace;
-    font-size:clamp(2.2em,5vw,3.5em);font-weight:900;
-    line-height:1;margin-bottom:4px;
-}
-.stat .num.blue{color:var(--accent2)}
-.stat .num.red{color:var(--danger)}
-.stat .num.amber{color:var(--warn)}
-.stat .num.green{color:var(--ok)}
-.stat .lbl{font-size:.8em;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
-.stat .sub{font-size:.78em;color:var(--dim);margin-top:4px}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:40px}
+.stat{text-align:center;padding:28px 14px}
+.num{font-family:'JetBrains Mono',monospace;font-size:clamp(2em,4.5vw,3em);font-weight:900;line-height:1;margin-bottom:3px}
+.num.blue{color:var(--accent2)}.num.red{color:var(--red)}.num.amber{color:var(--amber)}.num.green{color:var(--green)}
+.lbl{font-size:.75em;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.sub{font-size:.73em;color:var(--dim);margin-top:3px}
 
-/* --- GRID LAYOUTS --- */
-.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:20px;margin-bottom:36px}
-.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:36px}
-.chart-box{height:300px;position:relative}
+/* grids */
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;margin-bottom:32px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:32px}
+.chart-box{height:280px;position:relative}
 
-/* --- ALERT BANNERS --- */
-.alert-box{
-    border-radius:16px;padding:24px 28px;margin-bottom:36px;
-    display:flex;gap:16px;align-items:flex-start;
-}
-.alert-box.crit{background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2)}
-.alert-box.warn{background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2)}
-.alert-box .icon{font-size:1.8em;flex-shrink:0}
-.alert-box h4{font-size:1em;margin-bottom:4px}
-.alert-box.crit h4{color:var(--danger)}
-.alert-box.warn h4{color:var(--warn)}
-.alert-box p{color:var(--muted);font-size:.9em}
+/* alert */
+.alert{border-radius:14px;padding:20px 24px;margin-bottom:32px;display:flex;gap:14px;align-items:flex-start}
+.alert.crit{background:rgba(239,68,68,0.07);border:1px solid rgba(239,68,68,0.18)}
+.alert.warn{background:rgba(245,158,11,0.07);border:1px solid rgba(245,158,11,0.18)}
+[data-theme="light"] .alert.crit{background:rgba(220,38,38,0.05);border-color:rgba(220,38,38,0.15)}
+[data-theme="light"] .alert.warn{background:rgba(217,119,6,0.05);border-color:rgba(217,119,6,0.15)}
+.alert .icon{font-size:1.6em;flex-shrink:0}
+.alert h4{font-size:.95em;margin-bottom:3px}
+.alert.crit h4{color:var(--red)}.alert.warn h4{color:var(--amber)}
+.alert p{color:var(--muted);font-size:.88em}
 
-/* --- FLOW VISUAL --- */
-.flow-stage{margin-bottom:4px;opacity:0}
-.flow-stage-hdr{
-    font-family:'JetBrains Mono',monospace;
-    font-size:.7em;letter-spacing:2px;text-transform:uppercase;
-    color:var(--muted);margin-bottom:10px;padding-left:4px;
-}
-.flow-chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{
-    background:var(--bg-glass);border:1px solid var(--glass-border);
-    border-radius:10px;padding:10px 16px;font-size:.85em;
-    transition:all .2s;cursor:default;
-    border-left:3px solid var(--dim);
-}
-.chip:hover{background:var(--glass-hover);transform:translateY(-2px)}
-.chip b{display:block}
-.chip small{color:var(--muted);font-size:.8em}
-.chip.origin{border-left-color:var(--warn)}
-.chip.choke{border-left-color:var(--danger)}
-.chip.refine{border-left-color:var(--accent)}
-.chip.port{border-left-color:var(--ok)}
-.chip.end{border-left-color:var(--text)}
-.flow-arrow{
-    text-align:center;padding:12px 0;
-    font-family:'JetBrains Mono',monospace;
-    font-size:.75em;color:var(--accent);letter-spacing:2px;
-    opacity:0;
-}
+/* table */
+.tbl{width:100%;border-collapse:collapse;margin:10px 0}
+.tbl th,.tbl td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--border);font-size:.85em}
+.tbl th{color:var(--muted);font-weight:600;text-transform:uppercase;font-size:.72em;letter-spacing:.5px}
 
-/* --- PRICE BAR --- */
-.pbar{display:flex;border-radius:10px;overflow:hidden;height:56px;margin:20px 0;cursor:pointer}
-.pbar>div{
-    display:flex;align-items:center;justify-content:center;
-    font-size:.75em;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4);
-    transition:flex .4s;position:relative;
-}
-.pbar>div:hover{filter:brightness(1.2)}
-.pbar-legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px}
-.pbar-legend span{display:flex;align-items:center;gap:6px;font-size:.82em;color:var(--muted)}
-.pbar-legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+/* flow */
+.flow-stage{margin-bottom:2px}
+.flow-hdr{font-family:'JetBrains Mono',monospace;font-size:.68em;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;padding-left:4px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{background:var(--glass);border:1px solid var(--border);border-radius:9px;padding:8px 14px;font-size:.82em;transition:all .2s;border-left:3px solid var(--dim)}
+.chip:hover{background:var(--hover);transform:translateY(-1px)}
+.chip b{display:block}.chip small{color:var(--muted);font-size:.8em}
+.chip.origin{border-left-color:var(--amber)}.chip.choke{border-left-color:var(--red)}.chip.refine{border-left-color:var(--accent)}.chip.port{border-left-color:var(--green)}.chip.end{border-left-color:var(--text)}
+.flow-arrow{text-align:center;padding:10px 0;font-family:'JetBrains Mono',monospace;font-size:.72em;color:var(--accent);letter-spacing:2px}
 
-/* --- CRISIS TIMELINE --- */
-.ctl{position:relative;padding-left:36px;margin:36px 0}
-.ctl::before{
-    content:'';position:absolute;left:14px;top:0;bottom:0;width:3px;
-    background:linear-gradient(to bottom,var(--warn),var(--danger));
-    border-radius:3px;
-}
-.ct-ev{
-    position:relative;margin-bottom:24px;
-    background:var(--bg-glass);border:1px solid var(--glass-border);
-    border-radius:14px;padding:18px 22px;
-    opacity:0;transform:translateX(30px);
-}
-.ct-ev::before{
-    content:'';position:absolute;left:-30px;top:20px;
-    width:12px;height:12px;border-radius:50%;
-    border:3px solid var(--bg);
-}
-.ct-ev.trig::before{background:var(--danger)}
-.ct-ev.esc::before{background:var(--warn)}
-.ct-ev.resp::before{background:var(--accent)}
-.ct-ev .date{font-family:'JetBrains Mono',monospace;font-size:.72em;color:var(--accent2);letter-spacing:.5px}
-.ct-ev h4{font-size:.95em;margin:3px 0 5px}
-.ct-ev p{font-size:.85em;color:var(--muted)}
+/* price bar */
+.pbar{display:flex;border-radius:9px;overflow:hidden;height:48px;margin:16px 0}
+.pbar>div{display:flex;align-items:center;justify-content:center;font-size:.7em;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.pbar-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+.pbar-legend span{display:flex;align-items:center;gap:5px;font-size:.78em;color:var(--muted)}
+.pbar-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
 
-/* --- IMPACT BARS --- */
-.imp{margin-bottom:14px}
-.imp-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-.imp-lbl{font-size:.88em;font-weight:600}
-.imp-val{font-size:.8em;font-weight:700}
-.imp-track{height:8px;background:var(--imp-track);border-radius:4px;overflow:hidden}
-.imp-fill{height:100%;border-radius:4px;width:0;transition:width 1.5s ease}
+/* timeline */
+.tl{position:relative;padding-left:32px;margin:32px 0}
+.tl::before{content:'';position:absolute;left:12px;top:0;bottom:0;width:2px;background:linear-gradient(to bottom,var(--amber),var(--red));border-radius:2px}
+.tl-ev{position:relative;margin-bottom:20px;background:var(--glass);border:1px solid var(--border);border-radius:12px;padding:14px 18px}
+.tl-ev::before{content:'';position:absolute;left:-28px;top:16px;width:10px;height:10px;border-radius:50%;border:2px solid var(--bg)}
+.tl-ev.trig::before{background:var(--red)}.tl-ev.esc::before{background:var(--amber)}.tl-ev.resp::before{background:var(--accent)}
+[data-theme="light"] .tl-ev::before{border-color:var(--bg)}
+.tl-ev .date{font-family:'JetBrains Mono',monospace;font-size:.7em;color:var(--accent2);letter-spacing:.5px}
+.tl-ev h4{font-size:.9em;margin:2px 0 4px}
+.tl-ev p{font-size:.82em;color:var(--muted)}
 
-/* --- SOURCES --- */
-.src-box{
-    background:var(--bg-glass);border:1px solid var(--glass-border);
-    border-radius:14px;padding:20px 24px;margin-top:32px;
-}
-.src-box h4{font-size:.85em;color:var(--muted);margin-bottom:10px}
-.src-box a{display:block;color:var(--accent2);text-decoration:none;font-size:.8em;padding:3px 0;opacity:.7;transition:opacity .2s}
-.src-box a:hover{opacity:1;text-decoration:underline}
+/* impact bars */
+.imp{margin-bottom:12px}
+.imp-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.imp-lbl{font-size:.85em;font-weight:600}.imp-val{font-size:.78em;font-weight:700}
+.imp-track{height:7px;background:var(--border);border-radius:3px;overflow:hidden}
+.imp-fill{height:100%;border-radius:3px;width:0;transition:width 1.2s ease}
 
-/* --- TABLE --- */
-.dtable{width:100%;border-collapse:collapse;margin:12px 0}
-.dtable th,.dtable td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--glass-border);font-size:.88em}
-.dtable th{color:var(--muted);font-weight:600;text-transform:uppercase;font-size:.75em;letter-spacing:.5px}
-.dtable tr:hover td{background:var(--table-hover)}
+/* sources */
+.src{background:var(--glass);border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin-top:28px}
+.src h4{font-size:.8em;color:var(--muted);margin-bottom:8px}
+.src a{display:block;color:var(--accent2);text-decoration:none;font-size:.77em;padding:2px 0;opacity:.7;transition:opacity .2s}
+.src a:hover{opacity:1;text-decoration:underline}
 
-/* --- SUPPLY MAP --- */
-.map-container{position:relative;margin:32px auto 0;width:100%}
-#leaflet-map{width:100%;height:600px;border-radius:16px;z-index:1}
-.map-legend{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;margin-top:20px}
-.map-legend span{display:flex;align-items:center;gap:6px;font-size:.8em;color:var(--muted)}
-.map-legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
-.map-hint{text-align:center;color:var(--dim);font-size:.82em;margin-top:10px;font-style:italic}
-/* Leaflet overrides */
+/* map */
+.map-wrap{position:relative;margin:28px auto 0;width:100%}
+#leaflet-map{width:100%;height:560px;border-radius:14px;z-index:1}
 .leaflet-container{background:var(--bg)!important;font-family:'Inter',system-ui,sans-serif}
-.smap-popup .leaflet-popup-content-wrapper{
-    background:var(--bg-card);backdrop-filter:blur(14px);
-    border:1px solid var(--glass-border);border-radius:12px;
-    color:var(--text);box-shadow:0 8px 32px rgba(0,0,0,0.3);
-}
-.smap-popup .leaflet-popup-tip{background:var(--bg-card)}
-.smap-popup .leaflet-popup-content{margin:12px 16px;font-size:.85em;line-height:1.5}
-.smap-popup h4{font-size:1em;margin:0 0 4px}
-.smap-popup .mp-cap{font-family:'JetBrains Mono',monospace;font-size:.9em;color:var(--accent2)}
-.smap-popup .mp-share{color:var(--warn);font-size:.9em}
-.smap-popup .mp-detail{color:var(--muted);margin-top:4px}
+.smap-popup .leaflet-popup-content-wrapper{background:var(--bg2);backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:11px;color:var(--text);box-shadow:0 6px 24px rgba(0,0,0,0.25)}
+.smap-popup .leaflet-popup-tip{background:var(--bg2)}
+.smap-popup .leaflet-popup-content{margin:10px 14px;font-size:.82em;line-height:1.5}
+.smap-popup h4{font-size:.95em;margin:0 0 3px}
+.smap-popup .mp-cap{font-family:'JetBrains Mono',monospace;font-size:.88em;color:var(--accent2)}
+.smap-popup .mp-share{color:var(--amber);font-size:.88em}
+.smap-popup .mp-detail{color:var(--muted);margin-top:3px}
 .smap-popup .mp-detail b{color:var(--text)}
-.smap-node{
-    border-radius:50%;border:2px solid rgba(255,255,255,0.5);
-    box-shadow:0 0 12px currentColor, 0 0 24px currentColor;
-    transition:transform .2s,box-shadow .2s;cursor:pointer;
-}
-.smap-node:hover{transform:scale(1.3);box-shadow:0 0 20px currentColor,0 0 40px currentColor}
-.smap-node.dimmed{opacity:0.2!important;transition:opacity .3s}
-@media(max-width:768px){#leaflet-map{height:400px}}
+.smap-node{border-radius:50%;border:2px solid rgba(255,255,255,0.5);box-shadow:0 0 10px currentColor,0 0 20px currentColor;transition:transform .2s,box-shadow .2s;cursor:pointer}
+.smap-node:hover{transform:scale(1.3);box-shadow:0 0 18px currentColor,0 0 36px currentColor}
+.smap-node.dimmed{opacity:0.15!important;transition:opacity .3s}
+.map-legend{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;margin-top:16px}
+.map-legend span{display:flex;align-items:center;gap:5px;font-size:.78em;color:var(--muted)}
+.map-legend i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.map-hint{text-align:center;color:var(--dim);font-size:.8em;margin-top:8px;font-style:italic}
 
-/* --- DIVIDERS --- */
-.div-line{
-    height:1px;max-width:1200px;margin:0 auto;
-    background:linear-gradient(90deg,transparent,rgba(59,130,246,0.2),transparent);
-}
+/* theme toggle */
+.theme-btn{position:fixed;bottom:20px;right:20px;z-index:950;width:44px;height:44px;border-radius:50%;border:1px solid var(--border);cursor:pointer;background:var(--glass);backdrop-filter:blur(10px);font-size:1.2em;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,0.2);transition:transform .2s}
+.theme-btn:hover{transform:scale(1.1)}
 
-/* --- THEME TOGGLE --- */
-.theme-toggle{
-    position:fixed;bottom:24px;right:24px;z-index:950;
-    width:48px;height:48px;border-radius:50%;border:none;cursor:pointer;
-    background:var(--bg-glass);backdrop-filter:blur(12px);
-    border:1px solid var(--glass-border);
-    font-size:1.3em;display:flex;align-items:center;justify-content:center;
-    box-shadow:0 4px 20px rgba(0,0,0,0.2);
-    transition:transform .2s,box-shadow .2s;
-}
-.theme-toggle:hover{transform:scale(1.1);box-shadow:0 6px 28px rgba(0,0,0,0.3)}
-[data-theme="light"] .hero-overlay{
-    background:radial-gradient(ellipse at center,transparent 30%,var(--bg) 75%);
-}
-[data-theme="light"] .ct-ev::before{border-color:var(--bg)}
-[data-theme="light"] .pbar>div{text-shadow:0 1px 3px rgba(0,0,0,.25)}
-[data-theme="light"] .alert-box.crit{background:rgba(220,38,38,0.06);border-color:rgba(220,38,38,0.2)}
-[data-theme="light"] .alert-box.warn{background:rgba(217,119,6,0.06);border-color:rgba(217,119,6,0.2)}
+/* list styling */
+.info-list{list-style:none;padding:0}
+.info-list li{padding:6px 0;border-bottom:1px solid var(--border);font-size:.87em}
+.info-list li:last-child{border-bottom:none}
 
-/* --- RESPONSIVE --- */
+/* responsive */
 @media(max-width:768px){
-    .sect{padding:80px 16px}
-    .stats{grid-template-columns:repeat(2,1fr)}
-    .g2,.g3{grid-template-columns:1fr}
-    .fnav-links a{font-size:.7em;padding:5px 8px}
-    .pbar{height:44px;font-size:.65em}
-    .chip{padding:8px 12px;font-size:.8em}
+  .s{padding:60px 16px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .g2,.g3{grid-template-columns:1fr}
+  .nav-links a{font-size:.68em;padding:4px 7px}
+  .pbar{height:38px;font-size:.6em}
+  .chip{padding:6px 10px;font-size:.78em}
+  #leaflet-map{height:380px}
 }
 </style>
 </head>
 <body>
 
 <div id="progress"></div>
-<button class="theme-toggle" id="themeToggle" aria-label="Toggle light/dark mode">&#9790;</button>
+<button class="theme-btn" id="themeToggle" aria-label="Toggle theme">&#9790;</button>
 
-<nav class="fnav" id="fnav">
-    <div class="fnav-title">AU Fuel Supply</div>
-    <div class="fnav-links">
-        <a href="#overview">Overview</a>
-        <a href="#production">Production</a>
-        <a href="#imports">Imports</a>
-        <a href="#flow">Supply Flow</a>
-        <a href="#supply-map">Map</a>
-        <a href="#reserves">Reserves</a>
-        <a href="#taxes">Taxes</a>
-        <a href="#profits">Profits</a>
-        <a href="#tankers">Tankers</a>
-        <a href="#prices">Prices</a>
-        <a href="#crisis">2026 Crisis</a>
-    </div>
+<nav class="nav" id="nav">
+  <div class="nav-title">AU Fuel Supply</div>
+  <div class="nav-links">
+    <a href="#overview">Overview</a>
+    <a href="#production">Production</a>
+    <a href="#imports">Imports</a>
+    <a href="#supply-chain">Supply Chain</a>
+    <a href="#supply-map">Map</a>
+    <a href="#reserves">Reserves</a>
+    <a href="#economics">Economics</a>
+    <a href="#crisis">2026 Crisis</a>
+  </div>
 </nav>
 
-<!-- ===================== HERO ===================== -->
+<!-- HERO -->
 <section id="hero">
-    <canvas id="globe-canvas"></canvas>
-    <div class="hero-overlay"></div>
-    <div class="hero-content">
-        <h1>Australia's<br>Fuel Supply</h1>
-        <p>An interactive investigation into how one of the world's wealthiest nations became dangerously dependent on a fragile chain of foreign oil</p>
-    </div>
-    <div class="hero-scroll">Scroll to explore<span>&#8964;</span></div>
+  <div class="hero-grid"></div>
+  <div class="hero-content">
+    <h1>Australia's<br>Fuel Supply</h1>
+    <p>How one of the world's wealthiest nations became dangerously dependent on a fragile chain of foreign oil</p>
+  </div>
+  <div class="hero-scroll">Scroll to explore<br><span style="font-size:1.4em">&#8964;</span></div>
 </section>
 
-<!-- ===================== OVERVIEW ===================== -->
-<div class="div-line"></div>
-<section class="sect" id="overview">
-    <div class="sect-label">01 / The Big Picture</div>
-    <h2>A nation running on <span class="hl-red">borrowed fuel</span></h2>
-    <p class="lead">Australia imports roughly 90% of its refined fuel, holds only 34 days of reserves, and owns zero international oil tankers. Here is the situation at a glance.</p>
+<!-- OVERVIEW -->
+<div class="divider"></div>
+<section class="s" id="overview">
+  <div class="tag">01 / The Big Picture</div>
+  <h2>A nation running on <span class="hl-r">borrowed fuel</span></h2>
+  <p class="lead">Australia imports ~90% of its refined fuel, holds only 34 days of reserves, and owns zero international oil tankers.</p>
 
-    <div class="alert-box crit">
-        <span class="icon">&#9888;</span>
-        <div>
-            <h4>Critical Vulnerability</h4>
-            <p>Australia is the only IEA member nation that fails to meet the 90-day fuel reserve requirement. With just 2 refineries, ~80 foreign tankers per month, and a supply chain that crosses 3 maritime chokepoints, any disruption ripples through the entire economy within weeks.</p>
-        </div>
+  <div class="alert crit">
+    <span class="icon">&#9888;</span>
+    <div>
+      <h4>Critical Vulnerability</h4>
+      <p>Australia is the only IEA member that fails to meet the 90-day fuel reserve requirement. With just 2 refineries, ~80 foreign tankers/month, and a supply chain crossing 3 chokepoints, any disruption ripples through the economy within weeks.</p>
     </div>
+  </div>
 
-    <div class="stats">
-        <div class="stat glass"><div class="num red" data-count="90">0</div><div class="lbl">Import Dependency %</div><div class="sub">Of refined fuel is imported</div></div>
-        <div class="stat glass"><div class="num amber" data-count="34">0</div><div class="lbl">Days of Reserve</div><div class="sub">IEA requires 90 days</div></div>
-        <div class="stat glass"><div class="num blue" data-count="2">0</div><div class="lbl">Refineries Left</div><div class="sub">Down from 8 in 2000</div></div>
-        <div class="stat glass"><div class="num" data-count="1150" data-suffix="K">0</div><div class="lbl">b/d Consumed</div><div class="sub">1.15 million barrels per day</div></div>
-        <div class="stat glass"><div class="num green" data-count="25" data-prefix="$" data-suffix="B">0</div><div class="lbl">Excise Revenue</div><div class="sub">Annual government take</div></div>
-        <div class="stat glass"><div class="num blue" data-count="80">0</div><div class="lbl">Tankers / Month</div><div class="sub">All foreign-flagged ships</div></div>
-    </div>
+  <div class="stats">
+    <div class="stat card"><div class="num red" data-count="90">0</div><div class="lbl">Import Dependency %</div></div>
+    <div class="stat card"><div class="num amber" data-count="34">0</div><div class="lbl">Days of Reserve</div><div class="sub">IEA requires 90</div></div>
+    <div class="stat card"><div class="num blue" data-count="2">0</div><div class="lbl">Refineries Left</div><div class="sub">Down from 8 in 2000</div></div>
+    <div class="stat card"><div class="num" data-count="1150" data-suffix="K">0</div><div class="lbl">b/d Consumed</div></div>
+    <div class="stat card"><div class="num blue" data-count="80">0</div><div class="lbl">Tankers / Month</div><div class="sub">All foreign-flagged</div></div>
+    <div class="stat card"><div class="num green" data-count="25" data-prefix="$" data-suffix="B">0</div><div class="lbl">Excise Revenue</div></div>
+  </div>
 
-    <div class="g2">
-        <div class="glass"><h3 style="margin-bottom:14px;font-size:1em">Where Australia Gets Its Fuel</h3><div class="chart-box"><canvas id="chOverviewPie"></canvas></div></div>
-        <div class="glass"><h3 style="margin-bottom:14px;font-size:1em">Refinery Closures Over Time</h3><div class="chart-box"><canvas id="chRefinery"></canvas></div></div>
-    </div>
+  <div class="g2">
+    <div class="card"><h3>Where Australia Gets Its Fuel</h3><div class="chart-box"><canvas id="chPie"></canvas></div></div>
+    <div class="card"><h3>Refinery Closures Over Time</h3><div class="chart-box"><canvas id="chRefinery"></canvas></div></div>
+  </div>
 
-    <div class="src-box">
-        <h4>Sources</h4>
-        <a href="https://www.energy.gov.au/energy-data/australian-petroleum-statistics" target="_blank">Australian Petroleum Statistics - Dept of Energy</a>
-        <a href="https://www.worldometers.info/oil/australia-oil/" target="_blank">Worldometer - Australia Oil Statistics</a>
-        <a href="https://www.eia.gov/international/content/analysis/countries_long/Australia/australia.pdf" target="_blank">US EIA - Australia Country Analysis (Dec 2025)</a>
-    </div>
+  <div class="src">
+    <h4>Sources</h4>
+    <a href="https://www.energy.gov.au/energy-data/australian-petroleum-statistics" target="_blank">Dept of Energy - Australian Petroleum Statistics</a>
+    <a href="https://www.eia.gov/international/content/analysis/countries_long/Australia/australia.pdf" target="_blank">US EIA - Australia Country Analysis (Dec 2025)</a>
+  </div>
 </section>
 
-<!-- ===================== PRODUCTION ===================== -->
-<div class="div-line"></div>
-<section class="sect" id="production">
-    <div class="sect-label">02 / Domestic Production</div>
-    <h2>Two refineries. That's <span class="hl-red">all that's left</span></h2>
-    <p class="lead">In 2005, Australia had 8 operating refineries. Five closed between 2012-2022, driven by weak margins against Asian mega-refineries. Today, Lytton and Geelong cover just 20% of demand.</p>
+<!-- PRODUCTION -->
+<div class="divider"></div>
+<section class="s" id="production">
+  <div class="tag">02 / Domestic Production</div>
+  <h2>Two refineries. That's <span class="hl-r">all that's left</span></h2>
+  <p class="lead">In 2000, Australia had 8 operating refineries. Five closed between 2012–2022, undercut by Asian mega-refineries. Today Lytton and Geelong cover ~10% of demand.</p>
 
-    <div class="stats">
-        <div class="stat glass"><div class="num blue" data-count="270" data-suffix="K">0</div><div class="lbl">b/d Produced</div><div class="sub">Crude + condensate</div></div>
-        <div class="stat glass"><div class="num amber" data-count="229" data-suffix="K">0</div><div class="lbl">b/d Refining</div><div class="sub">Combined capacity of 2 refineries</div></div>
-        <div class="stat glass"><div class="num" data-count="10" data-suffix="%">0</div><div class="lbl">Self-Sufficiency</div><div class="sub">Of refined fuel demand</div></div>
-        <div class="stat glass"><div class="num green" data-count="1.8" data-suffix="B" data-decimal="1">0</div><div class="lbl">Proven Reserves</div><div class="sub">Barrels of oil in the ground</div></div>
-    </div>
+  <div class="stats">
+    <div class="stat card"><div class="num blue" data-count="270" data-suffix="K">0</div><div class="lbl">b/d Produced</div><div class="sub">Crude + condensate</div></div>
+    <div class="stat card"><div class="num amber" data-count="229" data-suffix="K">0</div><div class="lbl">b/d Refining</div><div class="sub">2 refineries combined</div></div>
+    <div class="stat card"><div class="num" data-count="10" data-suffix="%">0</div><div class="lbl">Self-Sufficiency</div><div class="sub">Of refined fuel</div></div>
+  </div>
 
-    <div class="g2">
-        <div class="glass">
-            <h3 style="margin-bottom:14px;font-size:1em">Operating Refineries</h3>
-            <table class="dtable">
-                <thead><tr><th>Refinery</th><th>Owner</th><th>Location</th><th>Capacity</th></tr></thead>
-                <tbody>
-                    <tr><td>Lytton</td><td>Ampol</td><td>Brisbane, QLD</td><td>109,000 b/d</td></tr>
-                    <tr><td>Geelong</td><td>Viva Energy</td><td>Geelong, VIC</td><td>120,000 b/d</td></tr>
-                </tbody>
-            </table>
-            <p style="font-size:.82em;color:var(--muted);margin-top:12px">Both receive government subsidies (Fuel Security Services Payment) to stay open. Combined capacity of ~14 billion litres/year.</p>
-        </div>
-        <div class="glass">
-            <h3 style="margin-bottom:14px;font-size:1em">Closed Refineries</h3>
-            <table class="dtable">
-                <thead><tr><th>Refinery</th><th>Closed</th><th>Capacity Lost</th></tr></thead>
-                <tbody>
-                    <tr><td>Clyde, NSW (Shell)</td><td>2012</td><td>85,000 b/d</td></tr>
-                    <tr><td>Kurnell, NSW (Ampol)</td><td>2014</td><td>135,000 b/d</td></tr>
-                    <tr><td>Bulwer Island, QLD (BP)</td><td>2015</td><td>102,000 b/d</td></tr>
-                    <tr><td>Altona, VIC (Exxon)</td><td>2021</td><td>90,000 b/d</td></tr>
-                    <tr><td>Kwinana, WA (BP)</td><td>2022</td><td>146,000 b/d</td></tr>
-                </tbody>
-            </table>
-        </div>
+  <div class="g2">
+    <div class="card">
+      <h3>Operating Refineries</h3>
+      <table class="tbl">
+        <thead><tr><th>Refinery</th><th>Owner</th><th>Location</th><th>Capacity</th></tr></thead>
+        <tbody>
+          <tr><td>Lytton</td><td>Ampol</td><td>Brisbane, QLD</td><td>109,000 b/d</td></tr>
+          <tr><td>Geelong</td><td>Viva Energy</td><td>Geelong, VIC</td><td>120,000 b/d</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size:.8em;color:var(--muted);margin-top:10px">Both receive government subsidies (Fuel Security Services Payment) to stay open.</p>
     </div>
+    <div class="card"><h3>Refining Capacity Collapse</h3><div class="chart-box"><canvas id="chCapacity"></canvas></div></div>
+  </div>
 
-    <div class="g2">
-        <div class="glass"><h3 style="margin-bottom:14px;font-size:1em">Refining Capacity Collapse</h3><div class="chart-box"><canvas id="chCapacity"></canvas></div></div>
-        <div class="glass"><h3 style="margin-bottom:14px;font-size:1em">The Import Gap</h3><div class="chart-box"><canvas id="chGap"></canvas></div></div>
-    </div>
-
-    <div class="src-box">
-        <h4>Sources</h4>
-        <a href="https://www.ga.gov.au/aecr2025/oil" target="_blank">Geoscience Australia - Energy Commodity Resources 2025: Oil</a>
-        <a href="https://cockatoo.com.au/oil-refineries-australia-2025/" target="_blank">Oil Refineries Australia 2025</a>
-        <a href="https://www.energy.gov.au/energy-data/australian-petroleum-statistics" target="_blank">Australian Petroleum Statistics</a>
-    </div>
+  <div class="src">
+    <h4>Sources</h4>
+    <a href="https://www.ga.gov.au/aecr2025/oil" target="_blank">Geoscience Australia - Energy Commodity Resources 2025: Oil</a>
+    <a href="https://www.energy.gov.au/energy-data/australian-petroleum-statistics" target="_blank">Australian Petroleum Statistics</a>
+  </div>
 </section>
 
-<!-- ===================== IMPORTS ===================== -->
-<div class="div-line"></div>
-<section class="sect" id="imports">
-    <div class="sect-label">03 / Imports & Origins</div>
-    <h2>Where the fuel <span class="hl">actually comes from</span></h2>
-    <p class="lead">Over 90% of imports come from Asia. Singapore and South Korea together supply about two-thirds of Australia's gasoline. But those countries have zero oil of their own.</p>
+<!-- IMPORTS -->
+<div class="divider"></div>
+<section class="s" id="imports">
+  <div class="tag">03 / Imports & Origins</div>
+  <h2>Where the fuel <span class="hl">actually comes from</span></h2>
+  <p class="lead">90%+ of imports come from Asia. Singapore and South Korea supply about half — but neither country has oil of its own. They import ~70% of their crude from the Middle East.</p>
 
-    <div class="stats">
-        <div class="stat glass"><div class="num blue" data-count="920" data-suffix="K">0</div><div class="lbl">b/d Imported</div><div class="sub">~35 million tonnes in 2025</div></div>
-        <div class="stat glass"><div class="num" data-count="90" data-suffix="%+">0</div><div class="lbl">From Asia</div><div class="sub">Of all fuel imports</div></div>
-        <div class="stat glass"><div class="num amber" data-count="66" data-suffix="%">0</div><div class="lbl">SG + KR</div><div class="sub">Of gasoline imports</div></div>
-    </div>
+  <div class="stats">
+    <div class="stat card"><div class="num blue" data-count="920" data-suffix="K">0</div><div class="lbl">b/d Imported</div></div>
+    <div class="stat card"><div class="num amber" data-count="52" data-suffix="%">0</div><div class="lbl">SG + KR</div><div class="sub">Of all imports</div></div>
+  </div>
 
-    <div class="g2">
-        <div class="glass"><h3 style="margin-bottom:14px;font-size:1em">Refined Fuel Imports by Country</h3><div class="chart-box"><canvas id="chImports"></canvas></div></div>
-        <div class="glass">
-            <h3 style="margin-bottom:14px;font-size:1em">Top Suppliers Breakdown</h3>
-            <table class="dtable">
-                <thead><tr><th>Country</th><th>Share</th><th>Notes</th></tr></thead>
-                <tbody>
-                    <tr><td>Singapore</td><td>~30%</td><td>Refining hub. Zero domestic oil.</td></tr>
-                    <tr><td>South Korea</td><td>~30%</td><td>World's 5th largest crude importer.</td></tr>
-                    <tr><td>Malaysia</td><td>~13%</td><td>Some domestic production (570K b/d).</td></tr>
-                    <tr><td>China</td><td>~9%</td><td>Major jet fuel supplier.</td></tr>
-                    <tr><td>India</td><td>~7%</td><td>Jamnagar world's largest refinery.</td></tr>
-                    <tr><td>Taiwan</td><td>~5%</td><td>CPC Corporation refineries.</td></tr>
-                </tbody>
-            </table>
-        </div>
+  <div class="alert warn">
+    <span class="icon">&#9888;</span>
+    <div>
+      <h4>The Hidden Dependency</h4>
+      <p>Singapore and South Korea have zero domestic oil. They import ~70% of their crude from the Middle East via the Strait of Hormuz. Australia is indirectly dependent on Middle Eastern oil — when Hormuz closed in 2026, the supply chain collapsed within weeks.</p>
     </div>
+  </div>
 
-    <div class="alert-box warn">
-        <span class="icon">&#9888;</span>
-        <div>
-            <h4>The Hidden Dependency</h4>
-            <p>Singapore and South Korea have zero domestic oil. They import ~70% of their crude from the Middle East. So Australia is indirectly dependent on Middle Eastern oil, with most of it transiting the Strait of Hormuz. When Hormuz closed in 2026, Australia's supply chain collapsed within weeks.</p>
-        </div>
+  <div class="g2">
+    <div class="card">
+      <h3>Top Suppliers</h3>
+      <table class="tbl">
+        <thead><tr><th>Country</th><th>Share</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Singapore</td><td>~26%</td><td>Refining hub, zero domestic oil</td></tr>
+          <tr><td>South Korea</td><td>~26%</td><td>World's 5th largest crude importer</td></tr>
+          <tr><td>Malaysia</td><td>~13%</td><td>Some domestic production (570K b/d)</td></tr>
+          <tr><td>China</td><td>~9%</td><td>Major jet fuel supplier</td></tr>
+          <tr><td>India</td><td>~7%</td><td>Jamnagar — world's largest refinery</td></tr>
+          <tr><td>Taiwan</td><td>~5%</td><td>CPC Corporation refineries</td></tr>
+        </tbody>
+      </table>
     </div>
+    <div class="card"><h3>Where Singapore Gets Its Crude</h3><div class="chart-box"><canvas id="chSgCrude"></canvas></div></div>
+  </div>
 
-    <div class="g2">
-        <div class="glass"><h3 style="margin-bottom:14px;font-size:1em">Where Singapore Gets Its Crude</h3><div class="chart-box"><canvas id="chSgCrude"></canvas></div></div>
-        <div class="glass"><h3 style="margin-bottom:14px;font-size:1em">Where South Korea Gets Its Crude</h3><div class="chart-box"><canvas id="chKrCrude"></canvas></div></div>
-    </div>
-
-    <div class="src-box">
-        <h4>Sources</h4>
-        <a href="https://www.aip.com.au/resources/imports-transport-fuels" target="_blank">AIP - Imports of Transport Fuels</a>
-        <a href="https://oec.world/en/profile/bilateral-product/refined-petroleum/reporter/aus" target="_blank">OEC - Refined Petroleum Trade: Australia</a>
-        <a href="https://www.iea.org/countries/singapore/oil" target="_blank">IEA - Singapore Oil Profile</a>
-        <a href="https://oec.world/en/profile/bilateral-product/crude-petroleum/reporter/kor" target="_blank">OEC - Crude Petroleum: South Korea</a>
-    </div>
+  <div class="src">
+    <h4>Sources</h4>
+    <a href="https://www.aip.com.au/resources/imports-transport-fuels" target="_blank">AIP - Imports of Transport Fuels</a>
+    <a href="https://oec.world/en/profile/bilateral-product/refined-petroleum/reporter/aus" target="_blank">OEC - Refined Petroleum Trade: Australia</a>
+  </div>
 </section>
 
-<!-- ===================== SUPPLY FLOW ===================== -->
-<div class="div-line"></div>
-<section class="sect" id="flow">
-    <div class="sect-label">04 / The Full Supply Chain</div>
-    <h2>Seven stages. Three <span class="hl-red">chokepoints</span>. Zero buffer.</h2>
-    <p class="lead">Every litre of fuel at an Australian pump has crossed 3-6 weeks of ocean, passed through 2-3 geopolitical chokepoints, and been handled by 5-8 countries. Here's the entire chain.</p>
+<!-- SUPPLY CHAIN -->
+<div class="divider"></div>
+<section class="s" id="supply-chain">
+  <div class="tag">04 / The Full Supply Chain</div>
+  <h2>Seven stages. Three <span class="hl-r">chokepoints</span>. Zero buffer.</h2>
+  <p class="lead">Every litre at an Australian pump has crossed 3–6 weeks of ocean, passed through 2–3 chokepoints, and been handled by 5–8 countries.</p>
 
-    <div class="flow-stage" data-stage="1">
-        <div class="flow-stage-hdr">Stage 1 &mdash; Crude Oil Extraction</div>
-        <div class="flow-chips">
-            <div class="chip origin"><b>Saudi Arabia</b><small>Ghawar, Safaniyah &bull; ~9.5M b/d</small></div>
-            <div class="chip origin"><b>UAE</b><small>Murban, Upper Zakum &bull; ~4.0M b/d</small></div>
-            <div class="chip origin"><b>Iraq</b><small>Basra, Kirkuk &bull; ~4.4M b/d</small></div>
-            <div class="chip origin"><b>Kuwait</b><small>Burgan field &bull; ~3.0M b/d</small></div>
-            <div class="chip origin"><b>Russia</b><small>Urals blend &bull; Growing share</small></div>
-            <div class="chip origin"><b>USA</b><small>Permian Basin shale &bull; Emergency supplier</small></div>
-            <div class="chip origin"><b>Malaysia</b><small>Offshore Sabah/Sarawak &bull; ~570K b/d</small></div>
-            <div class="chip origin"><b>West Africa</b><small>Nigeria, Angola &bull; Light sweet crude</small></div>
-            <div class="chip origin" style="border-left-color:var(--ok)"><b>Australia</b><small>Bass Strait, NW Shelf &bull; ~270K b/d</small></div>
-        </div>
-    </div>
-    <div class="flow-arrow">&#9660; &#9660; &#9660; &nbsp; Crude shipped via VLCC / Suezmax tankers &nbsp; &#9660; &#9660; &#9660;</div>
+  <div class="flow-stage" data-anim><div class="flow-hdr">Stage 1 — Crude Extraction</div><div class="chips">
+    <div class="chip origin"><b>Saudi Arabia</b><small>~9.5M b/d</small></div>
+    <div class="chip origin"><b>UAE</b><small>~4.0M b/d</small></div>
+    <div class="chip origin"><b>Iraq</b><small>~4.4M b/d</small></div>
+    <div class="chip origin"><b>Kuwait</b><small>~3.0M b/d</small></div>
+    <div class="chip origin"><b>Russia</b><small>Growing share</small></div>
+    <div class="chip origin"><b>Australia</b><small>~270K b/d</small></div>
+  </div></div>
+  <div class="flow-arrow" data-anim>&#9660; &#9660; &#9660; Crude via VLCC tankers &#9660; &#9660; &#9660;</div>
 
-    <div class="flow-stage" data-stage="2">
-        <div class="flow-stage-hdr">Stage 2 &mdash; Maritime Chokepoints</div>
-        <div class="flow-chips">
-            <div class="chip choke"><b>Strait of Hormuz</b><small>20% of global oil &bull; 21M b/d &bull; CLOSED Mar 2026</small></div>
-            <div class="chip choke"><b>Strait of Malacca</b><small>23M b/d transit &bull; 2.7km wide at narrowest</small></div>
-            <div class="chip choke"><b>South China Sea</b><small>Geopolitical flashpoint &bull; SG/KR/JP route</small></div>
-            <div class="chip choke"><b>Lombok / Sunda Strait</b><small>Alternate route &bull; Adds days</small></div>
-        </div>
-    </div>
-    <div class="flow-arrow">&#9660; &#9660; &#9660; &nbsp; Crude arrives at Asian refinery hubs &nbsp; &#9660; &#9660; &#9660;</div>
+  <div class="flow-stage" data-anim><div class="flow-hdr">Stage 2 — Chokepoints</div><div class="chips">
+    <div class="chip choke"><b>Strait of Hormuz</b><small>21M b/d · CLOSED Mar 2026</small></div>
+    <div class="chip choke"><b>Strait of Malacca</b><small>23M b/d · 2.7km wide</small></div>
+    <div class="chip choke"><b>South China Sea</b><small>Geopolitical flashpoint</small></div>
+  </div></div>
+  <div class="flow-arrow" data-anim>&#9660; &#9660; &#9660; Crude arrives at Asian hubs &#9660; &#9660; &#9660;</div>
 
-    <div class="flow-stage" data-stage="3">
-        <div class="flow-stage-hdr">Stage 3 &mdash; Refining into Petrol, Diesel, Jet Fuel</div>
-        <div class="flow-chips">
-            <div class="chip refine"><b>Singapore</b><small>1.5M b/d &bull; Shell, Exxon &bull; ~26% of AU imports</small></div>
-            <div class="chip refine"><b>South Korea</b><small>3.1M b/d &bull; SK Energy, GS Caltex &bull; ~26% of AU</small></div>
-            <div class="chip refine"><b>Malaysia</b><small>Petronas RAPID &bull; ~13% of AU imports</small></div>
-            <div class="chip refine"><b>China</b><small>Major jet fuel supplier &bull; 190K b/d to AU</small></div>
-            <div class="chip refine"><b>India</b><small>Jamnagar &bull; ~7% of AU imports</small></div>
-            <div class="chip refine"><b>Taiwan</b><small>CPC Corp &bull; ~5% of AU imports</small></div>
-            <div class="chip refine" style="border-left-color:var(--ok)"><b>Ampol Lytton</b><small>Brisbane &bull; 109K b/d &bull; Subsidised</small></div>
-            <div class="chip refine" style="border-left-color:var(--ok)"><b>Viva Geelong</b><small>Victoria &bull; 120K b/d &bull; Subsidised</small></div>
-        </div>
-    </div>
-    <div class="flow-arrow">&#9660; &#9660; &#9660; &nbsp; Refined products shipped 10-40 days &nbsp; &#9660; &#9660; &#9660;</div>
+  <div class="flow-stage" data-anim><div class="flow-hdr">Stage 3 — Refining</div><div class="chips">
+    <div class="chip refine"><b>Singapore</b><small>1.5M b/d · ~26% of AU</small></div>
+    <div class="chip refine"><b>South Korea</b><small>3.1M b/d · ~26% of AU</small></div>
+    <div class="chip refine"><b>Malaysia</b><small>~13% of AU</small></div>
+    <div class="chip refine"><b>China</b><small>~9% of AU</small></div>
+    <div class="chip refine" style="border-left-color:var(--green)"><b>Ampol Lytton</b><small>109K b/d</small></div>
+    <div class="chip refine" style="border-left-color:var(--green)"><b>Viva Geelong</b><small>120K b/d</small></div>
+  </div></div>
+  <div class="flow-arrow" data-anim>&#9660; &#9660; &#9660; ~80 foreign tankers/month &#9660; &#9660; &#9660;</div>
 
-    <div class="flow-stage" data-stage="4">
-        <div class="flow-stage-hdr">Stage 4 &mdash; ~80 Foreign Tankers Per Month</div>
-        <div class="flow-chips">
-            <div class="chip" style="border-left-color:#8b5cf6"><b>LR2 / LR1 Tankers</b><small>55-120K DWT &bull; Clean products &bull; Most common</small></div>
-            <div class="chip" style="border-left-color:#8b5cf6"><b>MR Tankers</b><small>25-55K DWT &bull; Smaller ports</small></div>
-            <div class="chip" style="border-left-color:var(--danger)"><b>Zero AU-Flagged</b><small>100% foreign-controlled vessels</small></div>
-        </div>
-    </div>
-    <div class="flow-arrow">&#9660; &#9660; &#9660; &nbsp; Arrives at Australian ports &nbsp; &#9660; &#9660; &#9660;</div>
+  <div class="flow-stage" data-anim><div class="flow-hdr">Stage 4 — Australian Ports</div><div class="chips">
+    <div class="chip port"><b>Port Botany</b><small>Sydney · Largest terminal</small></div>
+    <div class="chip port"><b>Melbourne</b><small>Major fuel hub</small></div>
+    <div class="chip port"><b>Brisbane</b><small>Near Lytton</small></div>
+    <div class="chip port"><b>Fremantle</b><small>WA supply</small></div>
+  </div></div>
+  <div class="flow-arrow" data-anim>&#9660; &#9660; &#9660; Road tankers, rail, pipeline &#9660; &#9660; &#9660;</div>
 
-    <div class="flow-stage" data-stage="5">
-        <div class="flow-stage-hdr">Stage 5 &mdash; Import Terminals</div>
-        <div class="flow-chips">
-            <div class="chip port"><b>Port Botany / Kurnell</b><small>Sydney &bull; Largest import terminal</small></div>
-            <div class="chip port"><b>Port of Melbourne</b><small>Major fuel hub</small></div>
-            <div class="chip port"><b>Port of Brisbane</b><small>Near Lytton refinery</small></div>
-            <div class="chip port"><b>Fremantle / Kwinana</b><small>WA &bull; Former refinery site</small></div>
-            <div class="chip port"><b>Port Adelaide</b><small>SA supply</small></div>
-            <div class="chip port"><b>Darwin</b><small>Strategic / defence</small></div>
-        </div>
-    </div>
-    <div class="flow-arrow">&#9660; &#9660; &#9660; &nbsp; Road tankers, pipeline, rail, coastal shipping &nbsp; &#9660; &#9660; &#9660;</div>
+  <div class="flow-stage" data-anim><div class="flow-hdr">Stage 5 — End Users</div><div class="chips">
+    <div class="chip end"><b>~6,500 Retail Stations</b><small>Ampol, Shell, BP, 7-Eleven</small></div>
+    <div class="chip end"><b>Mining</b><small>~15% of demand · Diesel</small></div>
+    <div class="chip end"><b>Agriculture</b><small>Seasonal peaks</small></div>
+    <div class="chip end"><b>Aviation</b><small>32 days reserve</small></div>
+    <div class="chip end"><b>Road Freight</b><small>75% of domestic freight</small></div>
+  </div></div>
 
-    <div class="flow-stage" data-stage="6">
-        <div class="flow-stage-hdr">Stage 6 &mdash; Distribution</div>
-        <div class="flow-chips">
-            <div class="chip" style="border-left-color:#06b6d4"><b>Road Tankers</b><small>Majority of final delivery</small></div>
-            <div class="chip" style="border-left-color:#06b6d4"><b>Pipeline</b><small>Limited network between terminals</small></div>
-            <div class="chip" style="border-left-color:#06b6d4"><b>Coastal Shipping</b><small>Port-to-port around coast</small></div>
-            <div class="chip" style="border-left-color:#06b6d4"><b>Rail</b><small>Bulk to inland depots</small></div>
-        </div>
-    </div>
-    <div class="flow-arrow">&#9660; &#9660; &#9660;</div>
-
-    <div class="flow-stage" data-stage="7">
-        <div class="flow-stage-hdr">Stage 7 &mdash; End Users</div>
-        <div class="flow-chips">
-            <div class="chip end"><b>~6,500 Retail Stations</b><small>Ampol, Shell, BP, 7-Eleven, United</small></div>
-            <div class="chip end"><b>Mining & Resources</b><small>~15% of total demand &bull; Diesel</small></div>
-            <div class="chip end"><b>Agriculture</b><small>Diesel dependent &bull; Seasonal peaks</small></div>
-            <div class="chip end"><b>Aviation</b><small>Jet fuel &bull; Only 32 days reserve</small></div>
-            <div class="chip end"><b>Defence / ADF</b><small>Priority allocation in crisis</small></div>
-            <div class="chip end"><b>Road Freight</b><small>75% of domestic freight &bull; Diesel</small></div>
-        </div>
-    </div>
-
-    <div class="stats" style="margin-top:48px">
-        <div class="stat glass"><div class="num amber" data-count="3" data-prefix="" data-suffix="-6 wk">0</div><div class="lbl">Wellhead to Pump</div></div>
-        <div class="stat glass"><div class="num red" data-count="3">0</div><div class="lbl">Chokepoints</div></div>
-        <div class="stat glass"><div class="num blue" data-count="7">0</div><div class="lbl">Stages in Chain</div></div>
-        <div class="stat glass"><div class="num" data-count="0">0</div><div class="lbl">Buffer Days</div><div class="sub">Just-in-time. No slack.</div></div>
-    </div>
-
-    <div class="src-box">
-        <h4>Sources</h4>
-        <a href="https://www.aip.com.au/resources/australias-maritime-petroleum-supply-chain" target="_blank">AIP - Australia's Maritime Petroleum Supply Chain</a>
-        <a href="https://www.aspistrategist.org.au/hormuz-closure-brings-australias-layered-fuel-vulnerability-to-the-fore/" target="_blank">ASPI - Hormuz Closure & Layered Vulnerability</a>
-        <a href="https://www.freightaustralia.gov.au/sites/default/files/documents/commodity-report--fuel.pdf" target="_blank">Freight Australia - Fuel Supply Chain Report</a>
-    </div>
+  <div class="src">
+    <h4>Sources</h4>
+    <a href="https://www.aip.com.au/resources/australias-maritime-petroleum-supply-chain" target="_blank">AIP - Australia's Maritime Petroleum Supply Chain</a>
+    <a href="https://www.aspistrategist.org.au/hormuz-closure-brings-australias-layered-fuel-vulnerability-to-the-fore/" target="_blank">ASPI - Hormuz & Layered Vulnerability</a>
+  </div>
 </section>
 
-<!-- ===================== SUPPLY MAP ===================== -->
-<div class="div-line"></div>
-<section class="sect" id="supply-map" style="max-width:1400px">
-    <div class="sect-label">04b / Interactive Supply Map</div>
-    <h2>Trace the <span class="hl">supply lines</span></h2>
-    <p class="lead">Hover over any node to reveal its connections. Refineries show crude sources and export routes. Hover Australia to see the full import picture.</p>
-    <div class="map-container">
-        <div id="leaflet-map"></div>
-    </div>
-    <div class="map-legend">
-        <span><i style="background:#f59e0b"></i> Crude Supplier</span>
-        <span><i style="background:#3b82f6"></i> Refinery Hub</span>
-        <span><i style="background:#10b981"></i> Australian Refinery</span>
-        <span><i style="background:#ef4444"></i> Chokepoint</span>
-        <span><i style="background:#e2e8f0"></i> Australia (Destination)</span>
-    </div>
-    <p class="map-hint">Hover or tap nodes to explore connections</p>
+<!-- SUPPLY MAP -->
+<div class="divider"></div>
+<section class="s s-wide" id="supply-map">
+  <div class="tag">04b / Interactive Supply Map</div>
+  <h2>Trace the <span class="hl">supply lines</span></h2>
+  <p class="lead">Hover any node to see its connections. Hover Australia to see the full import picture.</p>
+  <div class="map-wrap"><div id="leaflet-map"></div></div>
+  <div class="map-legend">
+    <span><i style="background:#f59e0b"></i> Crude Supplier</span>
+    <span><i style="background:#3b82f6"></i> Refinery Hub</span>
+    <span><i style="background:#10b981"></i> AU Refinery</span>
+    <span><i style="background:#ef4444"></i> Chokepoint</span>
+    <span><i style="background:#e2e8f0"></i> Australia</span>
+  </div>
+  <p class="map-hint">Hover or tap nodes to explore connections</p>
 </section>
 
-<!-- ===================== RESERVES ===================== -->
-<div class="div-line"></div>
-<section class="sect" id="reserves">
-    <div class="sect-label">05 / Strategic Reserves</div>
-    <h2>The only IEA nation <span class="hl-red">that doesn't comply</span></h2>
-    <p class="lead">IEA members must hold 90 days of fuel reserves. Australia holds 34. It's the only member in violation - and has been since 2012. The average among other members is 141 days.</p>
+<!-- RESERVES -->
+<div class="divider"></div>
+<section class="s" id="reserves">
+  <div class="tag">05 / Strategic Reserves</div>
+  <h2>The only IEA nation <span class="hl-r">that doesn't comply</span></h2>
+  <p class="lead">IEA members must hold 90 days of fuel. Australia holds 34. It's the only member in violation — and has been since 2012.</p>
 
-    <div class="alert-box crit">
-        <span class="icon">&#9888;</span>
-        <div>
-            <h4>Non-Compliant Since 2012</h4>
-            <p>Of 27 IEA net oil importers, Australia ranks dead last. New Zealand, the second-lowest, still meets the 90-day target at 92 days. Australia has no government-owned Strategic Petroleum Reserve. A 2020 deal to lease US SPR space stored barely anything before it was drawn down.</p>
-        </div>
-    </div>
+  <div class="alert crit">
+    <span class="icon">&#9888;</span>
+    <div><h4>Non-Compliant Since 2012</h4><p>Of 27 IEA net importers, Australia ranks dead last. It has no government-owned Strategic Petroleum Reserve. A 2020 deal to lease US SPR space achieved very little.</p></div>
+  </div>
 
-    <div class="stats">
-        <div class="stat glass"><div class="num red" data-count="36">0</div><div class="lbl">Days Petrol</div></div>
-        <div class="stat glass"><div class="num red" data-count="34">0</div><div class="lbl">Days Diesel</div></div>
-        <div class="stat glass"><div class="num red" data-count="32">0</div><div class="lbl">Days Jet Fuel</div></div>
-        <div class="stat glass"><div class="num green" data-count="90">0</div><div class="lbl">IEA Requirement</div></div>
-    </div>
+  <div class="stats">
+    <div class="stat card"><div class="num red" data-count="36">0</div><div class="lbl">Days Petrol</div></div>
+    <div class="stat card"><div class="num red" data-count="34">0</div><div class="lbl">Days Diesel</div></div>
+    <div class="stat card"><div class="num red" data-count="32">0</div><div class="lbl">Days Jet Fuel</div></div>
+    <div class="stat card"><div class="num green" data-count="90">0</div><div class="lbl">IEA Requirement</div></div>
+  </div>
 
-    <div class="g2">
-        <div class="glass"><h3 style="margin-bottom:14px;font-size:1em">Australia vs IEA Members</h3><div class="chart-box"><canvas id="chReserveComp"></canvas></div></div>
-        <div class="glass"><h3 style="margin-bottom:14px;font-size:1em">Reserve by Fuel Type</h3><div class="chart-box"><canvas id="chReserveType"></canvas></div></div>
-    </div>
+  <div class="g2">
+    <div class="card"><h3>Australia vs IEA Members</h3><div class="chart-box"><canvas id="chReserveComp"></canvas></div></div>
+    <div class="card"><h3>Reserve by Fuel Type</h3><div class="chart-box"><canvas id="chReserveType"></canvas></div></div>
+  </div>
 
-    <div class="g2">
-        <div class="glass">
-            <h3 style="margin-bottom:12px;font-size:1em">What If Supply Stopped?</h3>
-            <table class="dtable">
-                <tbody>
-                    <tr><td style="color:var(--warn);font-weight:700">Week 1-2</td><td>Rationing begins. Prices spike. Panic buying empties stations.</td></tr>
-                    <tr><td style="color:var(--warn);font-weight:700">Week 2-3</td><td>Agriculture and mining operations impacted. Food supply chain disrupts.</td></tr>
-                    <tr><td style="color:var(--danger);font-weight:700">Week 3-4</td><td>Aviation reduced to essential services. Regional towns cut off.</td></tr>
-                    <tr><td style="color:var(--danger);font-weight:700">Week 4-5</td><td>Reserves exhausted. Economy effectively halts.</td></tr>
-                </tbody>
-            </table>
-        </div>
-        <div class="glass">
-            <h3 style="margin-bottom:12px;font-size:1em">Key Facts</h3>
-            <ul style="list-style:none;padding:0">
-                <li style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.9em">Australia has <strong>no Strategic Petroleum Reserve</strong> like the US (400M+ barrels)</li>
-                <li style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.9em">2020 deal to lease US SPR space achieved very little</li>
-                <li style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.9em">Minimum Stockholding Obligation (MSO) launched July 2023</li>
-                <li style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.9em">Dec 2025: 50 days supply. By March 2026: dropped to ~34</li>
-                <li style="padding:6px 0;font-size:.9em">Government considers MSO "appropriate" despite not meeting IEA</li>
-            </ul>
-        </div>
-    </div>
-
-    <div class="src-box">
-        <h4>Sources</h4>
-        <a href="https://www.dcceew.gov.au/energy/security/australias-fuel-security/measures-of-liquid-fuel-stocks" target="_blank">DCCEEW - Measures of Liquid Fuel Stocks</a>
-        <a href="https://lighthouse.mq.edu.au/article/2026/march-2026/could-australia-run-out-of-petrol" target="_blank">Macquarie Uni - Could Australia Run Out of Petrol?</a>
-        <a href="https://www.sbs.com.au/news/article/the-90-day-question-looming-over-australias-fuel-price-pain/zjxno4pbs" target="_blank">SBS - The 90-Day Question</a>
-    </div>
+  <div class="src">
+    <h4>Sources</h4>
+    <a href="https://www.dcceew.gov.au/energy/security/australias-fuel-security/measures-of-liquid-fuel-stocks" target="_blank">DCCEEW - Measures of Liquid Fuel Stocks</a>
+    <a href="https://www.sbs.com.au/news/article/the-90-day-question-looming-over-australias-fuel-price-pain/zjxno4pbs" target="_blank">SBS - The 90-Day Question</a>
+  </div>
 </section>
 
-<!-- ===================== TAXES ===================== -->
-<div class="div-line"></div>
-<section class="sect" id="taxes">
-    <div class="sect-label">06 / Taxes & Fees</div>
-    <h2>What the <span class="hl">government takes</span> from every litre</h2>
-    <p class="lead">About 35% of the pump price is tax. The fuel excise alone generates ~$25 billion annually for the federal government - and it's not earmarked for roads.</p>
+<!-- ECONOMICS (merged taxes + profits + prices) -->
+<div class="divider"></div>
+<section class="s" id="economics">
+  <div class="tag">06 / Taxes, Profits & Prices</div>
+  <h2>Where the <span class="hl">money goes</span></h2>
+  <p class="lead">~35% of the pump price is tax. The fuel excise alone generates ~$25B/year. Here's how every litre breaks down, who profits, and what moves the price.</p>
 
-    <div class="stats">
-        <div class="stat glass"><div class="num blue" data-count="52.6" data-suffix="c" data-decimal="1">0</div><div class="lbl">Excise / Litre</div><div class="sub">Feb 2026, CPI indexed</div></div>
-        <div class="stat glass"><div class="num" data-count="10" data-suffix="%">0</div><div class="lbl">GST Rate</div><div class="sub">On total price inc. excise</div></div>
-        <div class="stat glass"><div class="num amber" data-count="35" data-suffix="%">0</div><div class="lbl">Tax Share</div><div class="sub">Of pump price</div></div>
-        <div class="stat glass"><div class="num green" data-count="25" data-prefix="$" data-suffix="B">0</div><div class="lbl">Annual Revenue</div><div class="sub">Petrol $7.3B + Diesel $17.6B</div></div>
-    </div>
+  <h3 style="margin-bottom:6px;font-size:1.05em">What makes up a litre at ~$2.20</h3>
+  <div class="pbar">
+    <div style="flex:40;background:#2563eb">Crude ~40%</div>
+    <div style="flex:10;background:#7c3aed">Refining</div>
+    <div style="flex:6;background:#0891b2">Ship</div>
+    <div style="flex:24;background:#dc2626">Excise 24%</div>
+    <div style="flex:10;background:#ea580c">GST</div>
+    <div style="flex:10;background:#16a34a">Margin</div>
+  </div>
+  <div class="pbar-legend">
+    <span><i style="background:#2563eb"></i>Crude (~88c)</span>
+    <span><i style="background:#7c3aed"></i>Refining (~22c)</span>
+    <span><i style="background:#0891b2"></i>Shipping (~13c)</span>
+    <span><i style="background:#dc2626"></i>Excise (52.6c)</span>
+    <span><i style="background:#ea580c"></i>GST (~22c)</span>
+    <span><i style="background:#16a34a"></i>Retail (~22c)</span>
+  </div>
 
-    <h3 style="margin-bottom:8px;font-size:1.1em">What makes up a litre at ~$2.20</h3>
-    <div class="pbar">
-        <div style="flex:40;background:#2563eb">Crude ~40%</div>
-        <div style="flex:10;background:#7c3aed">Refining</div>
-        <div style="flex:6;background:#0891b2">Ship</div>
-        <div style="flex:24;background:#dc2626">Excise 24%</div>
-        <div style="flex:10;background:#ea580c">GST</div>
-        <div style="flex:10;background:#16a34a">Margin</div>
-    </div>
-    <div class="pbar-legend">
-        <span><i style="background:#2563eb"></i>Crude Oil (~88c)</span>
-        <span><i style="background:#7c3aed"></i>Refining (~22c)</span>
-        <span><i style="background:#0891b2"></i>Shipping (~13c)</span>
-        <span><i style="background:#dc2626"></i>Fuel Excise (52.6c)</span>
-        <span><i style="background:#ea580c"></i>GST (~22c)</span>
-        <span><i style="background:#16a34a"></i>Retail Margin (~22c)</span>
-    </div>
+  <div class="stats" style="margin-top:32px">
+    <div class="stat card"><div class="num blue" data-count="52.6" data-suffix="c" data-decimal="1">0</div><div class="lbl">Excise / Litre</div></div>
+    <div class="stat card"><div class="num green" data-prefix="$" data-count="947" data-suffix="M">0</div><div class="lbl">Ampol EBIT 2025</div></div>
+    <div class="stat card"><div class="num amber" data-count="219.5" data-suffix="c" data-decimal="1">0</div><div class="lbl">National Avg ULP</div><div class="sub">March 2026</div></div>
+  </div>
 
-    <div class="g2" style="margin-top:36px">
-        <div class="glass">
-            <h3 style="margin-bottom:12px;font-size:1em">How Excise Works</h3>
-            <ul style="list-style:none;padding:0">
-                <li style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.9em">Flat rate of <strong>52.6c/L</strong> indexed to CPI (Feb & Aug)</li>
-                <li style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.9em">Goes into <strong>consolidated revenue</strong>, NOT earmarked for roads</li>
-                <li style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.9em">GST is calculated on total price <strong>including excise</strong> (tax on tax)</li>
-                <li style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.9em">Off-road/farming use eligible for excise rebates</li>
-                <li style="padding:6px 0;font-size:.9em">March 2022: temporarily halved. April 2026: halved again to 26.3c/L</li>
-            </ul>
-        </div>
-        <div class="glass">
-            <h3 style="margin-bottom:12px;font-size:1em">International Comparison</h3>
-            <table class="dtable">
-                <thead><tr><th>Country</th><th>Tax / Litre</th><th>Level</th></tr></thead>
-                <tbody>
-                    <tr><td>UK</td><td>~A$1.20</td><td style="color:var(--danger)">Very High</td></tr>
-                    <tr><td>Germany</td><td>~A$1.10</td><td style="color:var(--danger)">High</td></tr>
-                    <tr><td>France</td><td>~A$1.15</td><td style="color:var(--danger)">High</td></tr>
-                    <tr><td>Australia</td><td>~A$0.75</td><td style="color:var(--warn)">Moderate</td></tr>
-                    <tr><td>USA</td><td>~A$0.25</td><td style="color:var(--ok)">Low</td></tr>
-                </tbody>
-            </table>
-        </div>
+  <div class="g2">
+    <div class="card">
+      <h3>Key Tax Facts</h3>
+      <ul class="info-list">
+        <li>Excise: flat <strong>52.6c/L</strong>, CPI-indexed Feb & Aug</li>
+        <li>Goes into <strong>consolidated revenue</strong> — not earmarked for roads</li>
+        <li>GST calculated on price <strong>including excise</strong> (tax on tax)</li>
+        <li>Off-road/farming eligible for excise rebates</li>
+        <li>April 2026: halved to 26.3c/L (crisis response)</li>
+      </ul>
     </div>
+    <div class="card">
+      <h3>Major Companies</h3>
+      <table class="tbl">
+        <thead><tr><th>Company</th><th>Role</th></tr></thead>
+        <tbody>
+          <tr><td>Ampol</td><td>Refiner + retailer, owns Lytton, ~40% of products</td></tr>
+          <tr><td>Viva Energy</td><td>Largest wholesaler, owns Geelong</td></tr>
+          <tr><td>BP Australia</td><td>Wholesaler + retail, closed 2 refineries</td></tr>
+          <tr><td>ExxonMobil</td><td>Closed Altona 2021</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size:.76em;color:var(--muted);margin-top:8px">Net retail profit: only 2–5c/L after operating costs.</p>
+    </div>
+  </div>
 
-    <div class="src-box">
-        <h4>Sources</h4>
-        <a href="https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/excise-on-fuel-and-petroleum-products/excise-duty-rates-for-fuel-and-petroleum-products" target="_blank">ATO - Excise Duty Rates</a>
-        <a href="https://www.pbo.gov.au/about-budgets/budget-insights/budget-explainers/fuel-taxation-australia" target="_blank">PBO - Fuel Taxation in Australia</a>
-        <a href="https://www.aaa.asn.au/advocacy/explainers/fuel-excise-explained/" target="_blank">AAA - Fuel Excise Explained</a>
-    </div>
+  <div class="g2">
+    <div class="card"><h3>Price Factor Influence</h3><div class="chart-box"><canvas id="chFactors"></canvas></div></div>
+    <div class="card"><h3>Transit Times from Suppliers</h3><div class="chart-box"><canvas id="chTransit"></canvas></div></div>
+  </div>
+
+  <div class="src">
+    <h4>Sources</h4>
+    <a href="https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/excise-on-fuel-and-petroleum-products/excise-duty-rates-for-fuel-and-petroleum-products" target="_blank">ATO - Excise Duty Rates</a>
+    <a href="https://www.accc.gov.au/consumers/petrol-and-fuel/what-affects-fuel-prices" target="_blank">ACCC - What Affects Fuel Prices</a>
+    <a href="https://finance.yahoo.com/news/ampol-profit-surges-lytton-rebounds-013215909.html" target="_blank">Yahoo Finance - Ampol Profit Surges 2025</a>
+  </div>
 </section>
 
-<!-- ===================== PROFITS ===================== -->
-<div class="div-line"></div>
-<section class="sect" id="profits">
-    <div class="sect-label">07 / Company Profits</div>
-    <h2>Who <span class="hl">makes money</span> from your fuel</h2>
-    <p class="lead">The Big 4 dominate: Ampol, Viva Energy, BP, and Mobil. In March 2026, the ACCC launched its biggest fuel investigation in a decade into alleged anti-competitive conduct.</p>
+<!-- 2026 CRISIS -->
+<div class="divider"></div>
+<section class="s" id="crisis" style="position:relative">
+  <div style="position:absolute;inset:0;background:radial-gradient(ellipse at top,rgba(239,68,68,0.05),transparent 55%);pointer-events:none"></div>
+  <div class="tag" style="color:var(--red)">07 / The 2026 Crisis</div>
+  <h2>When the <span class="hl-r">warnings came true</span></h2>
+  <p class="lead">On February 28, 2026, US-Israeli strikes on Iran triggered closure of the Strait of Hormuz. Within weeks, 600+ stations ran dry and prices headed for $3.50/L.</p>
 
-    <div class="stats">
-        <div class="stat glass"><div class="num green" data-prefix="$" data-count="947" data-suffix="M">0</div><div class="lbl">Ampol EBIT 2025</div><div class="sub">Up 32% from 2024</div></div>
-        <div class="stat glass"><div class="num blue" data-prefix="$" data-count="30.3" data-suffix="B" data-decimal="1">0</div><div class="lbl">Viva Revenue</div><div class="sub">Full year 2025</div></div>
-        <div class="stat glass"><div class="num amber" data-prefix="$" data-count="22" data-suffix="B">0</div><div class="lbl">Industry Tax Paid</div><div class="sub">Record in 2024-25</div></div>
-    </div>
+  <div class="stats">
+    <div class="stat card"><div class="num red" data-count="600" data-suffix="+">0</div><div class="lbl">Stations Dry</div></div>
+    <div class="stat card"><div class="num red" data-prefix="$" data-count="3.50" data-decimal="2">0</div><div class="lbl">Price Forecast /L</div></div>
+    <div class="stat card"><div class="num amber" data-count="50" data-suffix="%">0</div><div class="lbl">Demand Spike</div></div>
+    <div class="stat card"><div class="num green" data-count="26.3" data-suffix="c" data-decimal="1">0</div><div class="lbl">New Excise Rate</div><div class="sub">Halved from April 1</div></div>
+  </div>
 
-    <div class="g2">
-        <div class="glass">
-            <h3 style="margin-bottom:12px;font-size:1em">Major Companies</h3>
-            <table class="dtable">
-                <thead><tr><th>Company</th><th>Role</th><th>Position</th></tr></thead>
-                <tbody>
-                    <tr><td>Ampol</td><td>Refiner + Retailer</td><td>~40% of products, owns Lytton</td></tr>
-                    <tr><td>Viva Energy</td><td>Refiner + Retailer</td><td>Largest wholesaler, owns Geelong</td></tr>
-                    <tr><td>BP Australia</td><td>Wholesaler + Retail</td><td>Closed 2 refineries</td></tr>
-                    <tr><td>ExxonMobil</td><td>Wholesaler + Retail</td><td>Closed Altona 2021</td></tr>
-                    <tr><td>7-Eleven</td><td>Retailer</td><td>~700 fuel stores</td></tr>
-                    <tr><td>United</td><td>Independent</td><td>Largest independent chain</td></tr>
-                </tbody>
-            </table>
-        </div>
-        <div class="glass">
-            <h3 style="margin-bottom:12px;font-size:1em">Who Gets What Per Litre</h3>
-            <table class="dtable">
-                <thead><tr><th>Stakeholder</th><th>Share</th><th>~Amount</th></tr></thead>
-                <tbody>
-                    <tr><td>Crude producers</td><td>~40%</td><td>~88c</td></tr>
-                    <tr><td style="color:var(--danger);font-weight:600">Australian Government</td><td style="color:var(--danger);font-weight:600">~34%</td><td style="color:var(--danger);font-weight:600">~75c</td></tr>
-                    <tr><td>Refiners</td><td>~10%</td><td>~22c</td></tr>
-                    <tr><td>Shipping</td><td>~6%</td><td>~13c</td></tr>
-                    <tr><td>Retail/Wholesale</td><td>~10%</td><td>~22c</td></tr>
-                </tbody>
-            </table>
-            <p style="font-size:.78em;color:var(--muted);margin-top:10px">Actual net retail profit: only 2-5c/L after operating costs.</p>
-        </div>
-    </div>
+  <h3 style="margin:24px 0 16px;font-size:1.1em">Crisis Timeline</h3>
+  <div class="tl">
+    <div class="tl-ev trig"><div class="date">February 28, 2026</div><h4>US-Israel Strikes on Iran</h4><p>Iran retaliates by threatening Hormuz — 20% of global oil transit.</p></div>
+    <div class="tl-ev trig"><div class="date">Early March</div><h4>Hormuz Effectively Closes</h4><p>Tanker traffic drops ~70%, then near zero. Oil prices spike immediately.</p></div>
+    <div class="tl-ev esc"><div class="date">March 8–12</div><h4>Prices Begin Surging</h4><p>Climb from ~$2.20/L. Media coverage triggers panic buying.</p></div>
+    <div class="tl-ev resp"><div class="date">March 13</div><h4>762M Litres Released from Reserves</h4><p>4.8M barrels of petrol and diesel authorised for release.</p></div>
+    <div class="tl-ev esc"><div class="date">Mid-March</div><h4>Stations Run Dry</h4><p>Demand spikes 50%. 107 NSW stations out of diesel. Regional communities hardest hit.</p></div>
+    <div class="tl-ev resp"><div class="date">March 19</div><h4>US Emergency Fuel Shipped</h4><p>Record volumes dispatched — but 30–40 day transit time.</p></div>
+    <div class="tl-ev esc"><div class="date">March 24</div><h4>600+ Stations Dry Nationwide</h4><p>Bloomberg reports shortages expanded across the country.</p></div>
+    <div class="tl-ev resp"><div class="date">March 26</div><h4>ACCC Launches Investigation</h4><p>Biggest fuel probe in a decade targeting Big 4 companies.</p></div>
+    <div class="tl-ev resp"><div class="date">April 1</div><h4>Excise Halved to 26.3c/L</h4><p>Cost-of-living relief for 3 months, similar to 2022 measure.</p></div>
+  </div>
 
-    <div class="src-box">
-        <h4>Sources</h4>
-        <a href="https://finance.yahoo.com/news/ampol-profit-surges-lytton-rebounds-013215909.html" target="_blank">Yahoo Finance - Ampol Profit Surges 2025</a>
-        <a href="https://www.accc.gov.au/system/files/australian-petroleum-market-report-march-2025.pdf" target="_blank">ACCC - Petroleum Market Report Q1 2025</a>
-        <a href="https://petrolmate.com.au/blog/2026-03-26-accc-biggest-fuel-investigation-big-four-crosshairs" target="_blank">Petrolmate - ACCC Big Four Investigation</a>
-    </div>
+  <h3 style="margin:32px 0 14px;font-size:1.1em">Sector Impact</h3>
+  <div class="imp"><div class="imp-hdr"><span class="imp-lbl">Regional & Rural</span><span class="imp-val" style="color:var(--red)">Critical</span></div><div class="imp-track"><div class="imp-fill" data-w="95" style="background:linear-gradient(90deg,var(--amber),var(--red))"></div></div></div>
+  <div class="imp"><div class="imp-hdr"><span class="imp-lbl">Agriculture</span><span class="imp-val" style="color:var(--red)">Critical</span></div><div class="imp-track"><div class="imp-fill" data-w="90" style="background:linear-gradient(90deg,var(--amber),var(--red))"></div></div></div>
+  <div class="imp"><div class="imp-hdr"><span class="imp-lbl">Aviation</span><span class="imp-val" style="color:var(--red)">Severe</span></div><div class="imp-track"><div class="imp-fill" data-w="85" style="background:linear-gradient(90deg,var(--amber),var(--red))"></div></div></div>
+  <div class="imp"><div class="imp-hdr"><span class="imp-lbl">Mining</span><span class="imp-val" style="color:var(--amber)">High</span></div><div class="imp-track"><div class="imp-fill" data-w="75" style="background:linear-gradient(90deg,var(--green),var(--amber))"></div></div></div>
+  <div class="imp"><div class="imp-hdr"><span class="imp-lbl">Road Freight</span><span class="imp-val" style="color:var(--amber)">High</span></div><div class="imp-track"><div class="imp-fill" data-w="70" style="background:linear-gradient(90deg,var(--green),var(--amber))"></div></div></div>
+  <div class="imp"><div class="imp-hdr"><span class="imp-lbl">Defence / ADF</span><span class="imp-val" style="color:var(--accent2)">Managed</span></div><div class="imp-track"><div class="imp-fill" data-w="40" style="background:linear-gradient(90deg,var(--accent),var(--accent2))"></div></div></div>
+
+  <div class="src" style="margin-top:32px">
+    <h4>Sources</h4>
+    <a href="https://www.sbs.com.au/news/article/australia-fuel-shortage-2026/zl0grg7ey" target="_blank">SBS - Australia Fuel Supply in Charts (2026)</a>
+    <a href="https://www.bloomberg.com/news/articles/2026-03-24/australia-fuel-shortages-expand-to-hundreds-of-service-stations" target="_blank">Bloomberg - Shortages Expand</a>
+    <a href="https://www.lowyinstitute.org/the-interpreter/australia-s-fuel-crisis-we-told-you-so" target="_blank">Lowy Institute - We Told You So</a>
+    <a href="https://www.aspistrategist.org.au/hormuz-closure-brings-australias-layered-fuel-vulnerability-to-the-fore/" target="_blank">ASPI - Hormuz & Vulnerability</a>
+  </div>
 </section>
 
-<!-- ===================== TANKERS ===================== -->
-<div class="div-line"></div>
-<section class="sect" id="tankers">
-    <div class="sect-label">08 / Tanker Logistics</div>
-    <h2>80 ships a month. <span class="hl-red">None of them ours</span></h2>
-    <p class="lead">Australia doesn't own a single international oil tanker. Every drop of imported fuel arrives on foreign-flagged vessels that Australia has zero control over in a crisis.</p>
-
-    <div class="stats">
-        <div class="stat glass"><div class="num blue" data-count="80">0</div><div class="lbl">Tankers / Month</div><div class="sub">79.75 average in 2025</div></div>
-        <div class="stat glass"><div class="num" data-count="960">0</div><div class="lbl">Tankers / Year</div><div class="sub">~35 million tonnes</div></div>
-        <div class="stat glass"><div class="num red" data-count="0">0</div><div class="lbl">AU-Owned Tankers</div><div class="sub">100% foreign-flagged</div></div>
-    </div>
-
-    <div class="g2">
-        <div class="glass"><h3 style="margin-bottom:14px;font-size:1em">Monthly Shipments by Fuel Type</h3><div class="chart-box"><canvas id="chTankerType"></canvas></div></div>
-        <div class="glass"><h3 style="margin-bottom:14px;font-size:1em">Transit Times from Suppliers</h3><div class="chart-box"><canvas id="chTransit"></canvas></div></div>
-    </div>
-
-    <div class="g2">
-        <div class="glass">
-            <h3 style="margin-bottom:12px;font-size:1em">Major Receiving Ports</h3>
-            <ul style="list-style:none;padding:0">
-                <li style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.9em"><strong style="color:var(--accent2)">Port Botany / Kurnell</strong> - Sydney, largest import terminal</li>
-                <li style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.9em"><strong style="color:var(--accent2)">Port of Melbourne</strong> - Major fuel hub</li>
-                <li style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.9em"><strong style="color:var(--accent2)">Port of Brisbane</strong> - Near Lytton refinery</li>
-                <li style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.9em"><strong style="color:var(--accent2)">Fremantle / Kwinana</strong> - WA supply</li>
-                <li style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.9em"><strong style="color:var(--accent2)">Port Adelaide</strong> - SA supply</li>
-                <li style="padding:7px 0;font-size:.9em"><strong style="color:var(--accent2)">Darwin</strong> - NT and defence</li>
-            </ul>
-        </div>
-        <div class="glass">
-            <h3 style="margin-bottom:12px;font-size:1em">Shipping Vulnerabilities</h3>
-            <ul style="list-style:none;padding:0">
-                <li style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.9em"><strong style="color:var(--danger)">Strait of Malacca</strong> - Most fuel passes through this 2.7km narrows</li>
-                <li style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.9em"><strong style="color:var(--danger)">South China Sea</strong> - Geopolitical tensions</li>
-                <li style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.9em"><strong style="color:var(--danger)">Mar 2026</strong> - 6 fuel shipments cancelled in one month</li>
-                <li style="padding:7px 0;font-size:.9em"><strong style="color:var(--warn)">US backup</strong> - 30-40 day transit, far too slow for emergencies</li>
-            </ul>
-        </div>
-    </div>
-
-    <div class="src-box">
-        <h4>Sources</h4>
-        <a href="https://www.aip.com.au/resources/australias-maritime-petroleum-supply-chain" target="_blank">AIP - Maritime Petroleum Supply Chain</a>
-        <a href="https://www.aspistrategist.org.au/when-a-crisis-hits-countries-scramble-for-shipping-australia-has-barely-any/" target="_blank">ASPI - Australia's Shipping Crisis</a>
-        <a href="https://www.argusmedia.com/en/news-and-insights/latest-market-news/2804416-six-fuel-shipments-to-australia-cancelled-minister" target="_blank">Argus - Six Shipments Cancelled</a>
-    </div>
-</section>
-
-<!-- ===================== PRICES ===================== -->
-<div class="div-line"></div>
-<section class="sect" id="prices">
-    <div class="sect-label">09 / Price Factors</div>
-    <h2>What makes prices <span class="hl">rise and fall</span></h2>
-    <p class="lead">The pump price is driven primarily by international crude oil prices (in USD), the AUD/USD exchange rate, and OPEC decisions. Locally, the price cycle in major cities creates swings of 30-50c/L.</p>
-
-    <div class="stats">
-        <div class="stat glass"><div class="num amber" data-count="219.5" data-suffix="c" data-decimal="1">0</div><div class="lbl">National Avg</div><div class="sub">ULP, March 2026</div></div>
-        <div class="stat glass"><div class="num blue" data-count="87.9" data-suffix="c" data-decimal="1">0</div><div class="lbl">Brent (AU c/L)</div></div>
-        <div class="stat glass"><div class="num" data-count="30" data-suffix="-50c">0</div><div class="lbl">Cycle Range</div><div class="sub">Typical city swing</div></div>
-    </div>
-
-    <div class="g2">
-        <div class="glass"><h3 style="margin-bottom:14px;font-size:1em">Factor Influence on Price</h3><div class="chart-box"><canvas id="chFactors"></canvas></div></div>
-        <div class="glass"><h3 style="margin-bottom:14px;font-size:1em">The Price Cycle (Typical 4 Weeks)</h3><div class="chart-box"><canvas id="chCycle"></canvas></div></div>
-    </div>
-
-    <div class="g2">
-        <div class="glass">
-            <h3 style="margin-bottom:12px;font-size:1em">Prices UP</h3>
-            <ul style="list-style:none;padding:0">
-                <li style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.88em"><strong style="color:var(--danger)">Brent crude rises</strong> - Direct passthrough in 1-2 weeks</li>
-                <li style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.88em"><strong style="color:var(--danger)">AUD weakens vs USD</strong> - Oil priced in USD</li>
-                <li style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.88em"><strong style="color:var(--danger)">OPEC+ cuts production</strong> - Less supply globally</li>
-                <li style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.88em"><strong style="color:var(--danger)">Geopolitical conflict</strong> - Hormuz crisis (2025-26)</li>
-                <li style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.88em"><strong style="color:var(--danger)">Shipping cost spikes</strong> - Insurance, piracy, longer routes</li>
-                <li style="padding:6px 0;font-size:.88em"><strong style="color:var(--danger)">Summer demand</strong> - Dec-Feb driving season</li>
-            </ul>
-        </div>
-        <div class="glass">
-            <h3 style="margin-bottom:12px;font-size:1em">Prices DOWN</h3>
-            <ul style="list-style:none;padding:0">
-                <li style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.88em"><strong style="color:var(--ok)">OPEC+ increases output</strong></li>
-                <li style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.88em"><strong style="color:var(--ok)">AUD strengthens</strong></li>
-                <li style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.88em"><strong style="color:var(--ok)">Global recession</strong> - Demand drops</li>
-                <li style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.88em"><strong style="color:var(--ok)">EV adoption growth</strong> - Gradual demand reduction</li>
-                <li style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.88em"><strong style="color:var(--ok)">New oil discoveries</strong></li>
-                <li style="padding:6px 0;font-size:.88em"><strong style="color:var(--ok)">Winter months</strong> - Jun-Aug lower demand</li>
-            </ul>
-        </div>
-    </div>
-
-    <div class="src-box">
-        <h4>Sources</h4>
-        <a href="https://www.accc.gov.au/consumers/petrol-and-fuel/what-affects-fuel-prices" target="_blank">ACCC - What Affects Fuel Prices</a>
-        <a href="https://www.accc.gov.au/consumers/petrol-and-fuel/petrol-price-cycles-in-the-5-largest-cities" target="_blank">ACCC - Price Cycles in 5 Largest Cities</a>
-        <a href="https://theconversation.com/the-iran-war-has-triggered-a-fuel-price-rise-what-does-this-mean-for-australian-consumers-277605" target="_blank">The Conversation - Iran War & Fuel Prices</a>
-    </div>
-</section>
-
-<!-- ===================== 2026 CRISIS ===================== -->
-<div class="div-line"></div>
-<section class="sect" id="crisis" style="position:relative">
-    <div style="position:absolute;inset:0;background:radial-gradient(ellipse at top,rgba(239,68,68,0.06),transparent 60%);pointer-events:none"></div>
-    <div class="sect-label" style="color:var(--danger)">10 / The 2026 Crisis</div>
-    <h2>When the <span class="hl-red">warnings came true</span></h2>
-    <p class="lead">On February 28, 2026, US-Israeli strikes on Iran triggered the closure of the Strait of Hormuz. Within weeks, 600+ Australian service stations ran dry, prices headed for $3.50/L, and experts warned of rationing. Decades of ignored warnings collided with geopolitical reality.</p>
-
-    <div class="stats">
-        <div class="stat glass glass-red"><div class="num red" data-count="600" data-suffix="+">0</div><div class="lbl">Stations Dry</div></div>
-        <div class="stat glass glass-red"><div class="num red" data-prefix="$" data-count="3.50" data-decimal="2">0</div><div class="lbl">Price Forecast /L</div></div>
-        <div class="stat glass glass-red"><div class="num amber" data-count="50" data-suffix="%">0</div><div class="lbl">Demand Spike</div><div class="sub">Panic buying</div></div>
-        <div class="stat glass glass-red"><div class="num red" data-count="6">0</div><div class="lbl">Tankers Cancelled</div></div>
-        <div class="stat glass"><div class="num blue" data-count="762" data-suffix="M L">0</div><div class="lbl">Reserves Released</div></div>
-        <div class="stat glass"><div class="num green" data-count="26.3" data-suffix="c" data-decimal="1">0</div><div class="lbl">New Excise Rate</div><div class="sub">Halved from April 1</div></div>
-    </div>
-
-    <h3 style="margin:30px 0 20px;font-size:1.2em">Crisis Timeline</h3>
-    <div class="ctl">
-        <div class="ct-ev trig"><div class="date">February 28, 2026</div><h4>US-Israel Military Strikes on Iran</h4><p>Coordinated strikes launched. Iran retaliates by threatening the Strait of Hormuz, through which 20% of global oil transits.</p></div>
-        <div class="ct-ev trig"><div class="date">Early March</div><h4>Strait of Hormuz Effectively Closes</h4><p>Tanker traffic drops ~70%, then to near zero. 150+ ships anchor outside to avoid risk. Global oil prices spike immediately.</p></div>
-        <div class="ct-ev esc"><div class="date">March 8-12</div><h4>Australian Fuel Prices Begin Surging</h4><p>Prices climb from ~$2.20/L toward record levels. Media coverage triggers first wave of panic buying.</p></div>
-        <div class="ct-ev resp"><div class="date">March 13</div><h4>Government Releases 762M Litres from Reserves</h4><p>4.8 million barrels of petrol and diesel authorised for release into the market.</p></div>
-        <div class="ct-ev esc"><div class="date">Mid-March</div><h4>Panic Buying Empties Stations</h4><p>Demand spikes 50% in some areas. 107 NSW stations run out of diesel, 42 completely dry. Regional and farming communities hardest hit.</p></div>
-        <div class="ct-ev resp"><div class="date">March 19</div><h4>US Emergency Fuel Shipped to Australia</h4><p>Exxon, BP, Vitol ship record US fuel volumes. But transit takes 30-40 days.</p></div>
-        <div class="ct-ev esc"><div class="date">March 21</div><h4>Six April Tanker Shipments Cancelled</h4><p>Energy Minister confirms 6 tankers bound for Australia turned back or deferred.</p></div>
-        <div class="ct-ev resp"><div class="date">March 22</div><h4>Fuel Quality Standards Lowered for 60 Days</h4><p>Higher-sulphur fuel allowed, adding ~100M litres/month to the market.</p></div>
-        <div class="ct-ev esc"><div class="date">March 24</div><h4>600+ Stations Run Dry</h4><p>Bloomberg reports shortages expanded nationwide. Regional Australia disproportionately affected.</p></div>
-        <div class="ct-ev resp"><div class="date">March 26</div><h4>ACCC Launches Biggest Investigation in a Decade</h4><p>Probing Ampol, BP, Mobil Oil, Viva Energy for anti-competitive diesel conduct.</p></div>
-        <div class="ct-ev resp"><div class="date">March 28</div><h4>Emergency Supply Powers Proposed</h4><p>New legislation for broader ministerial powers. Liquid Fuels Emergency Act (never triggered) discussed.</p></div>
-        <div class="ct-ev resp"><div class="date">April 1 (announced)</div><h4>Excise Halved to 26.3c/L for 3 Months</h4><p>Cost-of-living relief, similar to 2022 measure.</p></div>
-    </div>
-
-    <h3 style="margin:40px 0 16px;font-size:1.2em">Root Causes</h3>
-    <div class="g2">
-        <div class="glass glass-red">
-            <h3 style="margin-bottom:12px;font-size:1em;color:var(--danger)">Structural Failures (Decades)</h3>
-            <ul style="list-style:none;padding:0">
-                <li style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.88em"><strong>8 to 2 refineries</strong> between 2005-2022</li>
-                <li style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.88em"><strong>Never met</strong> IEA 90-day reserve obligation since 2012</li>
-                <li style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.88em"><strong>Zero</strong> Australian-flagged international tankers</li>
-                <li style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.88em"><strong>Just-in-time supply</strong> with no government buffer</li>
-                <li style="padding:7px 0;font-size:.88em"><strong>Years of warnings ignored</strong> from Lowy, ASPI, Senate</li>
-            </ul>
-        </div>
-        <div class="glass glass-red">
-            <h3 style="margin-bottom:12px;font-size:1em;color:var(--warn)">Immediate Trigger</h3>
-            <ul style="list-style:none;padding:0">
-                <li style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.88em"><strong>Hormuz closed</strong> - Cut feedstock for Singapore & S. Korea</li>
-                <li style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.88em"><strong>Double dependency exposed</strong> - AU's suppliers rely on ME crude</li>
-                <li style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.88em"><strong>Panic buying</strong> - Demand +50%, draining stations</li>
-                <li style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.88em"><strong>Tankers diverted</strong> - Foreign ships went to higher-paying markets</li>
-                <li style="padding:7px 0;font-size:.88em"><strong>US backup too slow</strong> - 30-40 day transit</li>
-            </ul>
-        </div>
-    </div>
-
-    <h3 style="margin:36px 0 16px;font-size:1.2em">Sector Impact</h3>
-    <div class="imp"><div class="imp-hdr"><span class="imp-lbl">Regional & Rural Communities</span><span class="imp-val" style="color:var(--danger)">Critical</span></div><div class="imp-track"><div class="imp-fill" data-w="95" style="background:linear-gradient(90deg,var(--warn),var(--danger))"></div></div></div>
-    <div class="imp"><div class="imp-hdr"><span class="imp-lbl">Agriculture & Farming</span><span class="imp-val" style="color:var(--danger)">Critical - Harvest Season</span></div><div class="imp-track"><div class="imp-fill" data-w="90" style="background:linear-gradient(90deg,var(--warn),var(--danger))"></div></div></div>
-    <div class="imp"><div class="imp-hdr"><span class="imp-lbl">Aviation / Airlines</span><span class="imp-val" style="color:var(--danger)">Severe - 32 Days Jet Fuel</span></div><div class="imp-track"><div class="imp-fill" data-w="85" style="background:linear-gradient(90deg,var(--warn),var(--danger))"></div></div></div>
-    <div class="imp"><div class="imp-hdr"><span class="imp-lbl">Mining & Resources</span><span class="imp-val" style="color:var(--warn)">High</span></div><div class="imp-track"><div class="imp-fill" data-w="75" style="background:linear-gradient(90deg,var(--ok),var(--warn))"></div></div></div>
-    <div class="imp"><div class="imp-hdr"><span class="imp-lbl">Road Freight & Food Supply</span><span class="imp-val" style="color:var(--warn)">High</span></div><div class="imp-track"><div class="imp-fill" data-w="70" style="background:linear-gradient(90deg,var(--ok),var(--warn))"></div></div></div>
-    <div class="imp"><div class="imp-hdr"><span class="imp-lbl">Metro Consumers</span><span class="imp-val" style="color:var(--warn)">Moderate-High</span></div><div class="imp-track"><div class="imp-fill" data-w="60" style="background:linear-gradient(90deg,var(--ok),var(--warn))"></div></div></div>
-    <div class="imp"><div class="imp-hdr"><span class="imp-lbl">Defence / ADF</span><span class="imp-val" style="color:var(--accent2)">Managed</span></div><div class="imp-track"><div class="imp-fill" data-w="40" style="background:linear-gradient(90deg,var(--accent),var(--accent2))"></div></div></div>
-
-    <div class="src-box" style="margin-top:36px">
-        <h4>Sources</h4>
-        <a href="https://www.sbs.com.au/news/article/australia-fuel-shortage-2026/zl0grg7ey" target="_blank">SBS - Australia Fuel Supply in Charts (2026)</a>
-        <a href="https://www.ibtimes.com.au/australia-fuel-crisis-deepens-march-2026-panic-buying-soaring-prices-supply-warnings-1864000" target="_blank">IBTimes - Fuel Crisis Deepens March 2026</a>
-        <a href="https://www.bloomberg.com/news/articles/2026-03-24/australia-fuel-shortages-expand-to-hundreds-of-service-stations" target="_blank">Bloomberg - Shortages Expand</a>
-        <a href="https://www.lowyinstitute.org/the-interpreter/australia-s-fuel-crisis-we-told-you-so" target="_blank">Lowy Institute - We Told You So</a>
-        <a href="https://theconversation.com/the-iran-war-has-triggered-a-fuel-price-rise-what-does-this-mean-for-australian-consumers-277605" target="_blank">The Conversation - Iran War & Fuel Prices</a>
-        <a href="https://www.aspistrategist.org.au/hormuz-closure-brings-australias-layered-fuel-vulnerability-to-the-fore/" target="_blank">ASPI - Hormuz & Australia's Vulnerability</a>
-        <a href="https://www.aa.com.tr/en/economy/australia-fuel-shortages-worsen-as-over-500-stations-run-dry/3879736" target="_blank">AA - 500+ Stations Run Dry</a>
-        <a href="https://www.crikey.com.au/2026/03/23/australia-petrol-fuel-reserve-crisis-iran-strait-of-hormuz/" target="_blank">Crikey - Hope is Not a Plan</a>
-        <a href="https://lighthouse.mq.edu.au/article/2026/march-2026/could-australia-run-out-of-petrol" target="_blank">Macquarie Uni - Could Australia Run Out?</a>
-        <a href="https://www.mua.org.au/MUA/Content/News_Articles/2026/australia-fuel-insecurity-exposed-by-global-conflict.aspx" target="_blank">Maritime Union - Fuel Insecurity Exposed</a>
-    </div>
-</section>
-
-<div class="div-line"></div>
-<footer style="text-align:center;padding:60px 20px;color:var(--muted);font-size:.82em">
-    <p>Data compiled March 2026 from Australian government, industry, and international sources.</p>
-    <p style="margin-top:6px">Built as an interactive research tool. All sources linked within each section.</p>
+<div class="divider"></div>
+<footer style="text-align:center;padding:50px 20px;color:var(--muted);font-size:.8em">
+  <p>Data compiled March 2026 from Australian government, industry, and international sources.</p>
 </footer>
 
-<!-- ===================== SCRIPTS ===================== -->
+<!-- SCRIPTS -->
 <script>
-// ===== THREE.JS GLOBE =====
-(function(){
-    const canvas = document.getElementById('globe-canvas');
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 1000);
-    camera.position.z = 2.8;
-    const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
-
-    // Globe wireframe
-    const globeGeo = new THREE.SphereGeometry(1, 40, 40);
-    const globeMat = new THREE.MeshBasicMaterial({color:0x1a2744, wireframe:true, transparent:true, opacity:0.25});
-    const globe = new THREE.Mesh(globeGeo, globeMat);
-    scene.add(globe);
-    window._globeMat = globeMat;
-
-    // Glow sphere
-    const glowGeo = new THREE.SphereGeometry(1.02, 32, 32);
-    const glowMat = new THREE.MeshBasicMaterial({color:0x3b82f6, transparent:true, opacity:0.04});
-    window._glowMat = glowMat;
-    scene.add(new THREE.Mesh(glowGeo, glowMat));
-
-    // Convert lat/lon to 3D
-    function latLon(lat,lon,r=1.01){
-        const phi=(90-lat)*Math.PI/180, theta=(lon+180)*Math.PI/180;
-        return new THREE.Vector3(-r*Math.sin(phi)*Math.cos(theta), r*Math.cos(phi), r*Math.sin(phi)*Math.sin(theta));
-    }
-
-    // Key locations
-    const locs = [
-        {name:'Saudi Arabia',lat:24.7,lon:46.7,c:0xf59e0b},
-        {name:'UAE',lat:24.5,lon:54.5,c:0xf59e0b},
-        {name:'Singapore',lat:1.3,lon:103.8,c:0x3b82f6},
-        {name:'South Korea',lat:35.9,lon:127.8,c:0x3b82f6},
-        {name:'Sydney',lat:-33.9,lon:151.2,c:0x10b981},
-        {name:'Melbourne',lat:-37.8,lon:145.0,c:0x10b981},
-        {name:'Brisbane',lat:-27.5,lon:153.0,c:0x10b981},
-        {name:'Perth',lat:-31.9,lon:115.9,c:0x10b981},
-        {name:'Hormuz',lat:26.6,lon:56.3,c:0xef4444},
-        {name:'Malacca',lat:2.5,lon:101.8,c:0xef4444},
-        {name:'Malaysia',lat:4.2,lon:108.0,c:0x3b82f6},
-        {name:'India',lat:22.4,lon:69.1,c:0x3b82f6},
-    ];
-
-    // Point sprites
-    const dotTex = new THREE.TextureLoader();
-    locs.forEach(l=>{
-        const geo = new THREE.SphereGeometry(0.015,8,8);
-        const mat = new THREE.MeshBasicMaterial({color:l.c});
-        const dot = new THREE.Mesh(geo, mat);
-        const p = latLon(l.lat,l.lon);
-        dot.position.copy(p);
-        scene.add(dot);
-        // Glow
-        const g2 = new THREE.SphereGeometry(0.03,8,8);
-        const m2 = new THREE.MeshBasicMaterial({color:l.c, transparent:true, opacity:0.3});
-        const d2 = new THREE.Mesh(g2,m2);
-        d2.position.copy(p);
-        scene.add(d2);
-    });
-
-    // Curved routes
-    function makeRoute(from,to,color,segments=50){
-        const start=latLon(from.lat,from.lon);
-        const end=latLon(to.lat,to.lon);
-        const mid=start.clone().add(end).multiplyScalar(0.5).normalize().multiplyScalar(1.3);
-        const curve=new THREE.QuadraticBezierCurve3(start,mid,end);
-        const pts=curve.getPoints(segments);
-        const geo=new THREE.BufferGeometry().setFromPoints(pts);
-        const mat=new THREE.LineBasicMaterial({color,transparent:true,opacity:0.4});
-        scene.add(new THREE.Line(geo,mat));
-        // Animated particle
-        const pGeo=new THREE.SphereGeometry(0.008,6,6);
-        const pMat=new THREE.MeshBasicMaterial({color});
-        const particle=new THREE.Mesh(pGeo,pMat);
-        scene.add(particle);
-        return {curve,particle,t:Math.random()};
-    }
-
-    const routes=[
-        makeRoute({lat:24.7,lon:46.7},{lat:1.3,lon:103.8},0xf59e0b),     // Saudi->SG
-        makeRoute({lat:24.5,lon:54.5},{lat:35.9,lon:127.8},0xf59e0b),     // UAE->KR
-        makeRoute({lat:1.3,lon:103.8},{lat:-33.9,lon:151.2},0x3b82f6),    // SG->Sydney
-        makeRoute({lat:35.9,lon:127.8},{lat:-37.8,lon:145.0},0x3b82f6),   // KR->Melbourne
-        makeRoute({lat:4.2,lon:108.0},{lat:-27.5,lon:153.0},0x60a5fa),    // MY->Brisbane
-        makeRoute({lat:22.4,lon:69.1},{lat:-31.9,lon:115.9},0x8b5cf6),    // India->Perth
-        makeRoute({lat:24.7,lon:46.7},{lat:35.9,lon:127.8},0xf59e0b),     // Saudi->KR
-    ];
-
-    // Animate
-    let t=0;
-    function animate(){
-        requestAnimationFrame(animate);
-        t+=0.001;
-        globe.rotation.y=t*0.5;
-        // Rotate everything attached to globe
-        scene.children.forEach(c=>{
-            if(c!==globe && c.type==='Mesh' && c.geometry.type==='SphereGeometry' && c.geometry.parameters.radius<0.05){
-                // points rotate with globe (skip)
-            }
-        });
-        routes.forEach(r=>{
-            r.t=(r.t+0.003)%1;
-            const p=r.curve.getPoint(r.t);
-            r.particle.position.copy(p);
-        });
-        renderer.render(scene,camera);
-    }
-    animate();
-
-    window.addEventListener('resize',()=>{
-        camera.aspect=window.innerWidth/window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth,window.innerHeight);
-    });
-})();
-
-// ===== GSAP SCROLL SETUP =====
+// ===== GSAP =====
 gsap.registerPlugin(ScrollTrigger);
 
 // Progress bar
-gsap.to('#progress',{
-    width:'100%',
-    ease:'none',
-    scrollTrigger:{trigger:'body',start:'top top',end:'bottom bottom',scrub:0.3}
+gsap.to('#progress',{width:'100%',ease:'none',scrollTrigger:{trigger:'body',start:'top top',end:'bottom bottom',scrub:.3}});
+
+// Nav show
+ScrollTrigger.create({trigger:'#overview',start:'top 80%',onEnter:()=>document.getElementById('nav').classList.add('show'),onLeaveBack:()=>document.getElementById('nav').classList.remove('show')});
+
+// Active nav
+document.querySelectorAll('.s').forEach(s=>{
+  ScrollTrigger.create({trigger:s,start:'top center',end:'bottom center',onEnter:()=>setNav(s.id),onEnterBack:()=>setNav(s.id)});
+});
+function setNav(id){document.querySelectorAll('.nav-links a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+id))}
+
+// Unified fade-in: cards, alerts, flow stages, timeline events
+gsap.utils.toArray('.card, .alert, .flow-stage, .tl-ev, .flow-arrow').forEach(el=>{
+  gsap.from(el,{y:20,opacity:0,duration:0.5,ease:'power2.out',scrollTrigger:{trigger:el,start:'top 90%',once:true}});
 });
 
-// Floating nav show/hide
-ScrollTrigger.create({
-    trigger:'#overview',
-    start:'top 80%',
-    onEnter:()=>document.getElementById('fnav').classList.add('show'),
-    onLeaveBack:()=>document.getElementById('fnav').classList.remove('show'),
-});
-
-// Active nav link
-document.querySelectorAll('.sect').forEach(sect=>{
-    ScrollTrigger.create({
-        trigger:sect,
-        start:'top center',
-        end:'bottom center',
-        onEnter:()=>setActiveNav(sect.id),
-        onEnterBack:()=>setActiveNav(sect.id),
-    });
-});
-function setActiveNav(id){
-    document.querySelectorAll('.fnav-links a').forEach(a=>{
-        a.classList.toggle('active', a.getAttribute('href')==='#'+id);
-    });
-}
-
-// ===== ANIMATED COUNTERS =====
+// Counters
 document.querySelectorAll('.num[data-count]').forEach(el=>{
-    const target=parseFloat(el.dataset.count);
-    const dec=parseInt(el.dataset.decimal)||0;
-    const prefix=el.dataset.prefix||'';
-    const suffix=el.dataset.suffix||'';
-    ScrollTrigger.create({
-        trigger:el,
-        start:'top 85%',
-        once:true,
-        onEnter:()=>{
-            gsap.to({v:0},{v:target,duration:1.8,ease:'power2.out',
-                onUpdate:function(){
-                    el.textContent=prefix+this.targets()[0].v.toFixed(dec)+suffix;
-                }
-            });
-        }
-    });
-});
-
-// ===== FADE-IN ANIMATIONS =====
-// Glass cards
-gsap.utils.toArray('.glass').forEach(el=>{
-    gsap.from(el,{y:40,opacity:0,duration:0.8,ease:'power2.out',
-        scrollTrigger:{trigger:el,start:'top 88%',once:true}
-    });
-});
-
-// Alert boxes
-gsap.utils.toArray('.alert-box').forEach(el=>{
-    gsap.from(el,{x:-30,opacity:0,duration:0.7,ease:'power2.out',
-        scrollTrigger:{trigger:el,start:'top 85%',once:true}
-    });
-});
-
-// Section labels & titles
-gsap.utils.toArray('.sect-label').forEach(el=>{
-    gsap.from(el,{x:-20,opacity:0,duration:0.6,
-        scrollTrigger:{trigger:el,start:'top 85%',once:true}
-    });
-});
-
-// Flow stages
-gsap.utils.toArray('.flow-stage').forEach((el,i)=>{
-    gsap.to(el,{opacity:1,y:0,duration:0.7,delay:i*0.05,ease:'power2.out',
-        scrollTrigger:{trigger:el,start:'top 85%',once:true}
-    });
-});
-gsap.utils.toArray('.flow-arrow').forEach(el=>{
-    gsap.to(el,{opacity:1,duration:0.5,
-        scrollTrigger:{trigger:el,start:'top 88%',once:true}
-    });
-});
-
-// Crisis timeline events
-gsap.utils.toArray('.ct-ev').forEach((el,i)=>{
-    gsap.to(el,{opacity:1,x:0,duration:0.6,delay:i*0.03,ease:'power2.out',
-        scrollTrigger:{trigger:el,start:'top 88%',once:true}
-    });
+  const target=parseFloat(el.dataset.count),dec=parseInt(el.dataset.decimal)||0,pre=el.dataset.prefix||'',suf=el.dataset.suffix||'';
+  ScrollTrigger.create({trigger:el,start:'top 88%',once:true,onEnter:()=>{
+    gsap.to({v:0},{v:target,duration:1.5,ease:'power2.out',onUpdate:function(){el.textContent=pre+this.targets()[0].v.toFixed(dec)+suf}});
+  }});
 });
 
 // Impact bars
-gsap.utils.toArray('.imp-fill').forEach(el=>{
-    ScrollTrigger.create({
-        trigger:el,start:'top 90%',once:true,
-        onEnter:()=>{ el.style.width = el.dataset.w + '%'; }
-    });
+document.querySelectorAll('.imp-fill').forEach(el=>{
+  ScrollTrigger.create({trigger:el,start:'top 92%',once:true,onEnter:()=>{el.style.width=el.dataset.w+'%'}});
 });
 
-// ===== CHART.JS =====
+// ===== CHARTS =====
 Chart.defaults.color='#64748b';
 Chart.defaults.borderColor='rgba(255,255,255,0.05)';
 Chart.defaults.font.family="'Inter',system-ui,sans-serif";
-const C={blue:'#3b82f6',lb:'#60a5fa',purple:'#8b5cf6',pink:'#ec4899',red:'#ef4444',orange:'#f59e0b',green:'#10b981',teal:'#14b8a6',cyan:'#06b6d4',slate:'#475569'};
+const C={blue:'#3b82f6',purple:'#8b5cf6',pink:'#ec4899',red:'#ef4444',orange:'#f59e0b',green:'#10b981',teal:'#14b8a6',slate:'#475569'};
 
-function lazyChart(id,fn){
-    ScrollTrigger.create({trigger:'#'+id,start:'top 90%',once:true,onEnter:fn});
-}
+function lazy(id,fn){ScrollTrigger.create({trigger:'#'+id,start:'top 92%',once:true,onEnter:fn})}
 
-lazyChart('chOverviewPie',()=>new Chart(document.getElementById('chOverviewPie'),{type:'doughnut',data:{labels:['Singapore','South Korea','Malaysia','China','India','Taiwan','Other','Domestic'],datasets:[{data:[26,26,13,9,7,5,4,10],backgroundColor:[C.blue,C.purple,C.green,C.red,C.orange,C.pink,C.slate,C.teal],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{padding:10,usePointStyle:true,font:{size:11}}}}}}));
+lazy('chPie',()=>new Chart(document.getElementById('chPie'),{type:'doughnut',data:{labels:['Singapore','South Korea','Malaysia','China','India','Taiwan','Other','Domestic'],datasets:[{data:[26,26,13,9,7,5,4,10],backgroundColor:[C.blue,C.purple,C.green,C.red,C.orange,C.pink,C.slate,C.teal],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{padding:8,usePointStyle:true,font:{size:11}}}}}}));
 
-lazyChart('chRefinery',()=>new Chart(document.getElementById('chRefinery'),{type:'bar',data:{labels:['2010','2012','2014','2015','2021','2022','2025'],datasets:[{label:'Refineries',data:[8,7,6,5,4,3,2],backgroundColor:ctx=>ctx.raw<=3?C.red:ctx.raw<=5?C.orange:C.blue,borderRadius:8}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:10}}}}));
+lazy('chRefinery',()=>new Chart(document.getElementById('chRefinery'),{type:'bar',data:{labels:['2000','2003','2012','2014','2015','2021','2022','2025'],datasets:[{label:'Refineries',data:[8,7,7,6,5,4,3,2],backgroundColor:ctx=>ctx.raw<=3?C.red:ctx.raw<=5?C.orange:C.blue,borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:10}}}}));
 
-lazyChart('chCapacity',()=>new Chart(document.getElementById('chCapacity'),{type:'line',data:{labels:['2010','2012','2014','2015','2021','2022','2025'],datasets:[{data:[790000,705000,570000,468000,378000,232000,229000],borderColor:C.blue,backgroundColor:'rgba(59,130,246,0.08)',fill:true,tension:.3,pointRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{callback:v=>(v/1000)+'K'}}}}}));
+lazy('chCapacity',()=>new Chart(document.getElementById('chCapacity'),{type:'line',data:{labels:['2000','2003','2012','2014','2015','2021','2022','2025'],datasets:[{data:[790000,744000,705000,570000,468000,378000,232000,229000],borderColor:C.blue,backgroundColor:'rgba(59,130,246,0.08)',fill:true,tension:.3,pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{callback:v=>(v/1000)+'K'}}}}}));
 
-lazyChart('chGap',()=>new Chart(document.getElementById('chGap'),{type:'bar',data:{labels:['Total Demand','Domestic Refining','Import Gap'],datasets:[{data:[1150000,229000,921000],backgroundColor:[C.blue,C.green,C.red],borderRadius:8}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},indexAxis:'y',scales:{x:{ticks:{callback:v=>(v/1000)+'K b/d'}}}}}));
+lazy('chSgCrude',()=>new Chart(document.getElementById('chSgCrude'),{type:'doughnut',data:{labels:['Middle East','West Africa','Russia','Other Asia','Other'],datasets:[{data:[70,12,8,5,5],backgroundColor:[C.orange,C.green,C.red,C.blue,C.slate],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{padding:8,usePointStyle:true,font:{size:11}}}}}}));
 
-lazyChart('chImports',()=>new Chart(document.getElementById('chImports'),{type:'doughnut',data:{labels:['Singapore','South Korea','Malaysia','China','India','Taiwan','Other'],datasets:[{data:[26,26,13,9,7,5,14],backgroundColor:[C.blue,C.purple,C.green,C.red,C.orange,C.pink,C.slate],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{padding:10,usePointStyle:true}}}}}));
+lazy('chReserveComp',()=>new Chart(document.getElementById('chReserveComp'),{type:'bar',data:{labels:['Japan','Germany','USA','S. Korea','IEA Avg','IEA Min','NZ','Australia'],datasets:[{label:'Days',data:[175,170,160,150,141,90,92,34],backgroundColor:ctx=>ctx.raw<90?C.red:ctx.raw<100?C.orange:C.green,borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true},x:{ticks:{font:{size:10}}}}}}));
 
-lazyChart('chSgCrude',()=>new Chart(document.getElementById('chSgCrude'),{type:'doughnut',data:{labels:['Middle East','West Africa','Russia','Other Asia','Other'],datasets:[{data:[70,12,8,5,5],backgroundColor:[C.orange,C.green,C.red,C.blue,C.slate],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{padding:8,usePointStyle:true,font:{size:11}}}}}}));
+lazy('chReserveType',()=>new Chart(document.getElementById('chReserveType'),{type:'bar',data:{labels:['Petrol','Diesel','Jet Fuel'],datasets:[{label:'Current',data:[36,34,32],backgroundColor:C.red,borderRadius:6},{label:'IEA Req.',data:[90,90,90],backgroundColor:'rgba(16,185,129,0.2)',borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{usePointStyle:true}}},scales:{y:{beginAtZero:true}}}}));
 
-lazyChart('chKrCrude',()=>new Chart(document.getElementById('chKrCrude'),{type:'doughnut',data:{labels:['Saudi Arabia','UAE','USA','Kuwait','Iraq','Other'],datasets:[{data:[30,15,12,10,8,25],backgroundColor:[C.orange,C.red,C.blue,C.purple,C.pink,C.slate],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{padding:8,usePointStyle:true,font:{size:11}}}}}}));
+lazy('chFactors',()=>new Chart(document.getElementById('chFactors'),{type:'radar',data:{labels:['Crude Price','AUD/USD','OPEC','Geopolitics','Shipping','Competition','Season','Refinery Cap.'],datasets:[{label:'Influence',data:[95,75,70,65,45,40,30,50],backgroundColor:'rgba(59,130,246,0.12)',borderColor:C.blue,pointBackgroundColor:C.blue,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{r:{beginAtZero:true,max:100,grid:{color:'rgba(255,255,255,0.04)'},ticks:{display:false},pointLabels:{font:{size:10}}}}}}));
 
-lazyChart('chReserveComp',()=>new Chart(document.getElementById('chReserveComp'),{type:'bar',data:{labels:['Japan','Germany','USA','S. Korea','IEA Avg','IEA Min','NZ','Australia'],datasets:[{label:'Days',data:[175,170,160,150,141,90,92,34],backgroundColor:ctx=>ctx.raw<90?C.red:ctx.raw<100?C.orange:C.green,borderRadius:8}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true},x:{ticks:{font:{size:10}}}}}}));
+lazy('chTransit',()=>new Chart(document.getElementById('chTransit'),{type:'bar',data:{labels:['Singapore','S. Korea','Malaysia','India','China','USA'],datasets:[{data:[10,14,10,16,15,35],backgroundColor:ctx=>ctx.raw>20?C.red:ctx.raw>14?C.orange:C.green,borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,title:{display:true,text:'Days at sea'}}}}}));
 
-lazyChart('chReserveType',()=>new Chart(document.getElementById('chReserveType'),{type:'bar',data:{labels:['Petrol','Diesel','Jet Fuel'],datasets:[{label:'Current',data:[36,34,32],backgroundColor:C.red,borderRadius:8},{label:'IEA Req.',data:[90,90,90],backgroundColor:'rgba(16,185,129,0.25)',borderRadius:8}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{usePointStyle:true}}},scales:{y:{beginAtZero:true}}}}));
-
-lazyChart('chTankerType',()=>new Chart(document.getElementById('chTankerType'),{type:'bar',data:{labels:['Diesel/Gasoil','Gasoline','Jet Fuel','Other'],datasets:[{data:[42.8,16,7.75,13.2],backgroundColor:[C.blue,C.green,C.purple,C.slate],borderRadius:8}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,title:{display:true,text:'Shipments/month'}}}}}));
-
-lazyChart('chTransit',()=>new Chart(document.getElementById('chTransit'),{type:'bar',data:{labels:['Singapore','S. Korea','Malaysia','India','China','USA'],datasets:[{data:[10,14,10,16,15,35],backgroundColor:ctx=>ctx.raw>20?C.red:ctx.raw>14?C.orange:C.green,borderRadius:8}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,title:{display:true,text:'Days at sea'}}}}}));
-
-lazyChart('chFactors',()=>new Chart(document.getElementById('chFactors'),{type:'radar',data:{labels:['Crude Price','AUD/USD','OPEC','Geopolitics','Shipping','Competition','Season','Refinery Cap.'],datasets:[{label:'Influence',data:[95,75,70,65,45,40,30,50],backgroundColor:'rgba(59,130,246,0.15)',borderColor:C.blue,pointBackgroundColor:C.blue,pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{r:{beginAtZero:true,max:100,grid:{color:'rgba(255,255,255,0.05)'},ticks:{display:false},pointLabels:{font:{size:10}}}}}}));
-
-lazyChart('chCycle',()=>{
-    const d=[180,178,176,174,172,170,168,210,208,206,204,200,196,192,188,184,180,176,172,170,168,215,212,208,204,200,196,192];
-    new Chart(document.getElementById('chCycle'),{type:'line',data:{labels:d.map((_,i)=>'Day '+(i+1)),datasets:[{data:d,borderColor:C.orange,backgroundColor:'rgba(245,158,11,0.08)',fill:true,tension:.3,pointRadius:1.5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{title:{display:true,text:'c/L'}},x:{ticks:{maxTicksAutoSkip:true,maxRotation:0}}}}});
-});
-
-// ===== SUPPLY MAP (Leaflet) =====
+// ===== LEAFLET MAP =====
 (function(){
-    const mapEl = document.getElementById('leaflet-map');
-    if(!mapEl) return;
-    let map=null, markers=[], activeLines=[], allMarkerEls=[];
+  const mapEl=document.getElementById('leaflet-map');
+  if(!mapEl) return;
+  let map=null,markers=[],activeLines=[];
 
-    // --- DATA ---
-    const nodes = [
-        {id:'saudi',name:'Saudi Arabia',lat:24.7,lon:46.7,type:'crude',color:'#f59e0b',info:'~9.5M b/d production',r:9},
-        {id:'uae',name:'UAE',lat:24.5,lon:54.5,type:'crude',color:'#f59e0b',info:'~4.0M b/d production',r:8},
-        {id:'iraq',name:'Iraq',lat:33,lon:44,type:'crude',color:'#f59e0b',info:'~4.4M b/d production',r:8},
-        {id:'kuwait',name:'Kuwait',lat:29.4,lon:47.9,type:'crude',color:'#f59e0b',info:'~3.0M b/d production',r:7},
-        {id:'russia',name:'Russia',lat:60,lon:80,type:'crude',color:'#f59e0b',info:'~10.5M b/d production',r:9},
-        {id:'usa',name:'USA',lat:38,lon:-95,type:'crude',color:'#3b82f6',info:'~13M b/d (emergency route)',r:9},
-        {id:'west_africa',name:'W. Africa',lat:6,lon:3,type:'crude',color:'#f59e0b',info:'Nigeria, Angola',r:7},
-        {id:'hormuz',name:'Strait of Hormuz',lat:26.5,lon:56.5,type:'choke',color:'#ef4444',info:'21M b/d transit',r:6},
-        {id:'malacca',name:'Strait of Malacca',lat:2.5,lon:101,type:'choke',color:'#ef4444',info:'23M b/d transit',r:6},
-        {id:'singapore',name:'Singapore',lat:1.3,lon:103.8,type:'refinery',color:'#3b82f6',info:'1.5M b/d capacity',cap:'1.5M b/d',share:'~26% of AU imports',note:'Shell, ExxonMobil',crudeFrom:['saudi','uae','iraq','kuwait','west_africa','russia'],r:10},
-        {id:'south_korea',name:'South Korea',lat:35.5,lon:129,type:'refinery',color:'#3b82f6',info:'3.1M b/d capacity',cap:'3.1M b/d',share:'~26% of AU imports',note:'SK Energy, GS Caltex, S-Oil',crudeFrom:['saudi','uae','usa','kuwait','iraq','russia'],r:10},
-        {id:'malaysia',name:'Malaysia',lat:3.5,lon:108,type:'refinery',color:'#3b82f6',info:'600K b/d capacity',cap:'600K b/d',share:'~13% of AU imports',note:'Petronas RAPID',crudeFrom:['saudi','uae'],r:8},
-        {id:'china',name:'China',lat:31,lon:121.4,type:'refinery',color:'#3b82f6',info:'17.5M b/d total',cap:'17.5M b/d (total)',share:'~9% of AU imports',note:'Major jet fuel supplier',crudeFrom:['saudi','russia','iraq','uae','west_africa'],r:9},
-        {id:'india',name:'India',lat:19,lon:73,type:'refinery',color:'#3b82f6',info:'Jamnagar 1.4M b/d',cap:'1.4M b/d (Jamnagar)',share:'~7% of AU imports',note:'World\'s largest refinery',crudeFrom:['saudi','iraq','uae','usa','west_africa'],r:8},
-        {id:'taiwan',name:'Taiwan',lat:23.5,lon:121,type:'refinery',color:'#3b82f6',info:'770K b/d capacity',cap:'770K b/d',share:'~5% of AU imports',note:'CPC Corp, Formosa',crudeFrom:['saudi','uae','kuwait','usa'],r:7},
-        {id:'lytton',name:'Ampol Lytton',lat:-27.4,lon:153.1,type:'au_refinery',color:'#10b981',info:'109K b/d',cap:'109K b/d',note:'Brisbane, QLD',crudeFrom:['au_domestic'],r:8},
-        {id:'geelong',name:'Viva Geelong',lat:-38.1,lon:144.4,type:'au_refinery',color:'#10b981',info:'120K b/d',cap:'120K b/d',note:'Geelong, VIC',crudeFrom:['au_domestic'],r:8},
-        {id:'australia',name:'Australia',lat:-25,lon:134,type:'destination',color:'#e2e8f0',info:'~1.15M b/d consumed',r:13}
-    ];
-    const auSuppliers = ['singapore','south_korea','malaysia','china','india','taiwan'];
-    const nodeMap = {};
-    nodes.forEach(n=>nodeMap[n.id]=n);
+  const nodes=[
+    {id:'saudi',name:'Saudi Arabia',lat:24.7,lon:46.7,type:'crude',color:'#f59e0b',info:'~9.5M b/d',r:9},
+    {id:'uae',name:'UAE',lat:24.5,lon:54.5,type:'crude',color:'#f59e0b',info:'~4.0M b/d',r:8},
+    {id:'iraq',name:'Iraq',lat:33,lon:44,type:'crude',color:'#f59e0b',info:'~4.4M b/d',r:8},
+    {id:'kuwait',name:'Kuwait',lat:29.4,lon:47.9,type:'crude',color:'#f59e0b',info:'~3.0M b/d',r:7},
+    {id:'russia',name:'Russia',lat:60,lon:80,type:'crude',color:'#f59e0b',info:'~10.5M b/d',r:9},
+    {id:'usa',name:'USA',lat:38,lon:-95,type:'crude',color:'#3b82f6',info:'~13M b/d (emergency)',r:9},
+    {id:'west_africa',name:'W. Africa',lat:6,lon:3,type:'crude',color:'#f59e0b',info:'Nigeria, Angola',r:7},
+    {id:'hormuz',name:'Strait of Hormuz',lat:26.5,lon:56.5,type:'choke',color:'#ef4444',info:'21M b/d transit',r:6},
+    {id:'malacca',name:'Strait of Malacca',lat:2.5,lon:101,type:'choke',color:'#ef4444',info:'23M b/d transit',r:6},
+    {id:'singapore',name:'Singapore',lat:1.3,lon:103.8,type:'refinery',color:'#3b82f6',info:'1.5M b/d',cap:'1.5M b/d',share:'~26% of AU',note:'Shell, ExxonMobil',crudeFrom:['saudi','uae','iraq','kuwait','west_africa','russia'],r:10},
+    {id:'south_korea',name:'South Korea',lat:35.5,lon:129,type:'refinery',color:'#3b82f6',info:'3.1M b/d',cap:'3.1M b/d',share:'~26% of AU',note:'SK Energy, GS Caltex',crudeFrom:['saudi','uae','usa','kuwait','iraq','russia'],r:10},
+    {id:'malaysia',name:'Malaysia',lat:3.5,lon:108,type:'refinery',color:'#3b82f6',info:'600K b/d',cap:'600K b/d',share:'~13% of AU',note:'Petronas RAPID',crudeFrom:['saudi','uae'],r:8},
+    {id:'china',name:'China',lat:31,lon:121.4,type:'refinery',color:'#3b82f6',info:'17.5M b/d total',cap:'17.5M b/d',share:'~9% of AU',note:'Jet fuel supplier',crudeFrom:['saudi','russia','iraq','uae','west_africa'],r:9},
+    {id:'india',name:'India',lat:19,lon:73,type:'refinery',color:'#3b82f6',info:'Jamnagar 1.4M b/d',cap:'1.4M b/d',share:'~7% of AU',note:'World\'s largest refinery',crudeFrom:['saudi','iraq','uae','usa','west_africa'],r:8},
+    {id:'taiwan',name:'Taiwan',lat:23.5,lon:121,type:'refinery',color:'#3b82f6',info:'770K b/d',cap:'770K b/d',share:'~5% of AU',note:'CPC Corp',crudeFrom:['saudi','uae','kuwait','usa'],r:7},
+    {id:'lytton',name:'Ampol Lytton',lat:-27.4,lon:153.1,type:'au_refinery',color:'#10b981',info:'109K b/d',cap:'109K b/d',note:'Brisbane, QLD',crudeFrom:['au_domestic'],r:8},
+    {id:'geelong',name:'Viva Geelong',lat:-38.1,lon:144.4,type:'au_refinery',color:'#10b981',info:'120K b/d',cap:'120K b/d',note:'Geelong, VIC',crudeFrom:['au_domestic'],r:8},
+    {id:'australia',name:'Australia',lat:-25,lon:134,type:'destination',color:'#e2e8f0',info:'~1.15M b/d consumed',r:13}
+  ];
+  const auSuppliers=['singapore','south_korea','malaysia','china','india','taiwan'];
+  const nodeMap={};nodes.forEach(n=>nodeMap[n.id]=n);
 
-    function isLight(){ return document.documentElement.dataset.theme==='light'; }
+  const volToAU={singapore:240,south_korea:240,malaysia:120,china:83,india:65,taiwan:46};
+  const crudeShare={saudi:0.35,uae:0.15,iraq:0.12,kuwait:0.10,russia:0.10,usa:0.08,west_africa:0.06,au_domestic:0.04};
 
-    // --- TILE LAYERS ---
-    const darkTile = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png',{
-        attribution:'&copy; <a href="https://carto.com/">CARTO</a>',
-        subdomains:'abcd', maxZoom:8, minZoom:2
+  function isLight(){return document.documentElement.dataset.theme==='light'}
+
+  function popupHtml(n){
+    let h='<h4 style="color:'+n.color+'">'+n.name+'</h4><div class="mp-cap">'+n.info+'</div>';
+    if(n.share) h+='<div class="mp-share">'+n.share+'</div>';
+    if(n.note) h+='<div class="mp-detail">'+n.note+'</div>';
+    if(n.crudeFrom&&n.crudeFrom.length) h+='<div class="mp-detail"><b>Crude from:</b> '+n.crudeFrom.map(id=>(nodeMap[id]||{}).name||id).join(', ')+'</div>';
+    if(n.type==='refinery') h+='<div class="mp-detail"><b>Exports to:</b> Australia</div>';
+    if(n.type==='destination') h+='<div class="mp-detail"><b>Imports from:</b> SG, KR, MY, CN, IN, TW</div>';
+    if(n.type==='crude'){const f=nodes.filter(r=>r.crudeFrom&&r.crudeFrom.includes(n.id)).map(r=>r.name);if(f.length) h+='<div class="mp-detail"><b>Supplies:</b> '+f.join(', ')+'</div>';}
+    return h;
+  }
+
+  function makeIcon(n,dim){
+    const sz=n.r*2,op=dim?0.15:1,sh=dim?'none':'0 0 '+sz+'px '+n.color+', 0 0 '+(sz*2)+'px '+n.color;
+    return L.divIcon({className:'',iconSize:[sz,sz],iconAnchor:[sz/2,sz/2],html:'<div class="smap-node'+(dim?' dimmed':'')+'" style="width:'+sz+'px;height:'+sz+'px;background:'+n.color+';opacity:'+op+';box-shadow:'+sh+';color:'+n.color+'"></div>'});
+  }
+
+  function curvedPts(a,b,n){n=n||40;const r=[];for(let i=0;i<=n;i++){const t=i/n;const lat=a[0]+(b[0]-a[0])*t+Math.sin(t*Math.PI)*Math.min(Math.abs(b[1]-a[1])*0.15,15);r.push([lat,a[1]+(b[1]-a[1])*t])}return r}
+
+  function clearLines(){activeLines.forEach(l=>map.removeLayer(l));activeLines=[]}
+  function dimAll(ids){markers.forEach(m=>{const n=m._nd;m.setIcon(makeIcon(n,ids&&!ids.has(n.id)))})}
+
+  function drawLine(fid,tid,color,vol){
+    const a=nodeMap[fid],b=nodeMap[tid];if(!a||!b) return;
+    const pts=curvedPts([a.lat,a.lon],[b.lat,b.lon]);
+    const wt=Math.max(1.5,Math.min(5,1.5+(vol/80)));
+    activeLines.push(L.polyline(pts,{color,weight:wt,opacity:0.6,dashArray:'8 6'}).addTo(map));
+    const cnt=Math.max(1,Math.min(6,Math.round(vol/50)));
+    for(let d=0;d<cnt;d++){
+      const si=Math.floor((d/cnt)*pts.length);
+      const dot=L.circleMarker(pts[si],{radius:3.5,fillColor:'#fff',fillOpacity:0.9,color,weight:2,opacity:0.8}).addTo(map);
+      activeLines.push(dot);
+      let idx=si;
+      const iv=setInterval(()=>{idx=(idx+1)%pts.length;dot.setLatLng(pts[idx])},120);
+      dot.on('remove',()=>clearInterval(iv));
+    }
+  }
+
+  function showConn(n){
+    clearLines();const c=new Set([n.id]);
+    if(n.type==='destination'){
+      auSuppliers.forEach(id=>{c.add(id);drawLine(id,'australia','#3b82f6',volToAU[id]||50);const ref=nodeMap[id];if(ref&&ref.crudeFrom) ref.crudeFrom.forEach(cid=>{c.add(cid);drawLine(cid,id,'#f59e0b',(volToAU[id]||50)*(crudeShare[cid]||0.1))})});
+    } else if(n.type==='refinery'){
+      c.add('australia');const v=volToAU[n.id]||50;drawLine(n.id,'australia','#3b82f6',v);
+      if(n.crudeFrom) n.crudeFrom.forEach(cid=>{c.add(cid);drawLine(cid,n.id,'#f59e0b',v*(crudeShare[cid]||0.1))});
+    } else if(n.type==='au_refinery'){
+      if(n.crudeFrom) n.crudeFrom.forEach(cid=>{c.add(cid);drawLine(cid,n.id,'#10b981',n.id==='lytton'?109:120)});
+    } else if(n.type==='crude'){
+      nodes.forEach(r=>{if(r.crudeFrom&&r.crudeFrom.includes(n.id)){c.add(r.id);const v=(volToAU[r.id]||50)*(crudeShare[n.id]||0.1);drawLine(n.id,r.id,'#f59e0b',v);if(r.type==='refinery'){c.add('australia');drawLine(r.id,'australia','#3b82f6',volToAU[r.id]||50)}}});
+    } else if(n.type==='choke'){
+      const ids=n.id==='hormuz'?['saudi','uae','iraq','kuwait']:auSuppliers;
+      if(n.id==='malacca'){ids.forEach(id=>{c.add(id);c.add('australia');drawLine(id,'australia','#3b82f6',volToAU[id]||50)});}
+      else{ids.forEach(cid=>{c.add(cid);nodes.forEach(r=>{if(r.crudeFrom&&r.crudeFrom.includes(cid)){c.add(r.id);drawLine(cid,r.id,'#f59e0b',(volToAU[r.id]||50)*(crudeShare[cid]||0.1));if(r.type==='refinery'){c.add('australia');drawLine(r.id,'australia','#3b82f6',volToAU[r.id]||50)}}})});}
+    }
+    dimAll(c);
+  }
+
+  const darkTile=L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:8,minZoom:2});
+  const lightTile=L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:8,minZoom:2});
+
+  function initMap(){
+    if(map) return;
+    map=L.map('leaflet-map',{center:[-5,90],zoom:3,zoomControl:false,scrollWheelZoom:true,worldCopyJump:true});
+    (isLight()?lightTile:darkTile).addTo(map);
+    L.control.zoom({position:'bottomright'}).addTo(map);
+    nodes.forEach(n=>{
+      const m=L.marker([n.lat,n.lon],{icon:makeIcon(n,false)}).addTo(map).bindPopup(popupHtml(n),{className:'smap-popup',maxWidth:280});
+      m._nd=n;m.on('mouseover',()=>showConn(n));m.on('mouseout',()=>{clearLines();dimAll(null)});m.on('click',()=>showConn(n));markers.push(m);
     });
-    const lightTile = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',{
-        attribution:'&copy; <a href="https://carto.com/">CARTO</a>',
-        subdomains:'abcd', maxZoom:8, minZoom:2
-    });
+    map.on('click',()=>{clearLines();dimAll(null)});
+  }
 
-    // --- BUILD POPUP HTML ---
-    function popupHtml(n){
-        let h = '<h4 style="color:'+n.color+';margin:0 0 4px">'+n.name+'</h4>';
-        h += '<div class="mp-cap">'+n.info+'</div>';
-        if(n.share) h += '<div class="mp-share">'+n.share+'</div>';
-        if(n.note) h += '<div class="mp-detail">'+n.note+'</div>';
-        if(n.crudeFrom && n.crudeFrom.length){
-            h += '<div class="mp-detail" style="margin-top:6px"><b>Crude from:</b> '+n.crudeFrom.map(id=>{
-                const s=nodeMap[id]; return s?s.name:id;
-            }).join(', ')+'</div>';
-        }
-        if(n.type==='refinery') h+='<div class="mp-detail"><b>Exports to:</b> Australia</div>';
-        if(n.type==='destination') h+='<div class="mp-detail"><b>Imports from:</b> Singapore, S. Korea, Malaysia, China, India, Taiwan</div>';
-        if(n.type==='crude'){
-            const feeds=nodes.filter(r=>r.crudeFrom&&r.crudeFrom.includes(n.id)).map(r=>r.name);
-            if(feeds.length) h+='<div class="mp-detail"><b>Supplies:</b> '+feeds.join(', ')+'</div>';
-        }
-        return h;
-    }
+  window._updateMapTheme=function(){if(!map) return;map.eachLayer(l=>{if(l instanceof L.TileLayer) map.removeLayer(l)});(isLight()?lightTile:darkTile).addTo(map)};
 
-    // --- CREATE MARKER ICON ---
-    function makeIcon(n, dim){
-        const sz = n.r * 2;
-        const opacity = dim ? 0.15 : 1;
-        const shadow = dim ? 'none' : '0 0 '+sz+'px '+n.color+', 0 0 '+(sz*2)+'px '+n.color;
-        return L.divIcon({
-            className:'',
-            iconSize:[sz,sz],
-            iconAnchor:[sz/2,sz/2],
-            html:'<div class="smap-node'+(dim?' dimmed':'')+'" style="width:'+sz+'px;height:'+sz+'px;background:'+n.color+';opacity:'+opacity+';box-shadow:'+shadow+';color:'+n.color+'"></div>'
-        });
-    }
-
-    // --- CURVED LINE (great circle approximation) ---
-    function curvedLatLngs(a, b, pts){
-        pts = pts || 40;
-        const result = [];
-        for(let i=0;i<=pts;i++){
-            const t = i/pts;
-            const lat = a[0]+(b[0]-a[0])*t;
-            const lon = a[1]+(b[1]-a[1])*t;
-            // Arc upward: bulge peaks at midpoint
-            const bulge = Math.sin(t*Math.PI) * Math.min(Math.abs(b[1]-a[1])*0.15, 15);
-            result.push([lat+bulge, lon]);
-        }
-        return result;
-    }
-
-    // --- CLEAR ACTIVE LINES ---
-    function clearLines(){
-        activeLines.forEach(l=>map.removeLayer(l));
-        activeLines=[];
-    }
-
-    // --- DIM / UNDIM MARKERS ---
-    function dimAll(connectedIds){
-        markers.forEach(m=>{
-            const n = m._nodeData;
-            const dim = connectedIds && !connectedIds.has(n.id);
-            m.setIcon(makeIcon(n, dim));
-        });
-    }
-
-    // --- DRAW CONNECTIONS ---
-    // Volume data (K b/d flowing on each route to Australia)
-    // Refined fuel exports to AU
-    const volToAU = {singapore:240,south_korea:240,malaysia:120,china:83,india:65,taiwan:46};
-    // Crude imports by each refinery (approximate shares of their total from each source)
-    // Used to scale upstream lines relative to downstream
-    const crudeShare = {
-        saudi:0.35, uae:0.15, iraq:0.12, kuwait:0.10, russia:0.10,
-        usa:0.08, west_africa:0.06, au_domestic:0.04
-    };
-
-    function drawLine(fromId, toId, color, volume){
-        const a=nodeMap[fromId], b=nodeMap[toId];
-        if(!a||!b) return;
-        const pts = curvedLatLngs([a.lat,a.lon],[b.lat,b.lon]);
-        // Line weight scales with volume
-        const wt = Math.max(1.5, Math.min(5, 1.5 + (volume/80)));
-        const line = L.polyline(pts,{
-            color: color, weight: wt, opacity: 0.6,
-            dashArray: '8 6', className: 'smap-line'
-        }).addTo(map);
-        activeLines.push(line);
-
-        // Number of dots scales with volume: 1 dot per ~50K b/d, min 1, max 6
-        const dotCount = Math.max(1, Math.min(6, Math.round(volume / 50)));
-        const speed = 120; // ms per step — slower than before (was 50)
-
-        for(let d=0; d<dotCount; d++){
-            const startIdx = Math.floor((d / dotCount) * pts.length);
-            const dot = L.circleMarker(pts[startIdx],{
-                radius: 3.5, fillColor:'#fff', fillOpacity:0.9,
-                color: color, weight:2, opacity:0.8
-            }).addTo(map);
-            activeLines.push(dot);
-            let idx = startIdx;
-            const anim = setInterval(()=>{
-                idx = (idx+1) % pts.length;
-                dot.setLatLng(pts[idx]);
-            }, speed);
-            dot.on('remove',()=>clearInterval(anim));
-        }
-    }
-
-    function showConnections(n){
-        clearLines();
-        const connected = new Set([n.id]);
-
-        if(n.type==='destination'){
-            // Australia hovered — show all imports
-            auSuppliers.forEach(id=>{
-                connected.add(id);
-                const vol = volToAU[id]||50;
-                drawLine(id,'australia','#3b82f6',vol);
-                const ref=nodeMap[id];
-                if(ref&&ref.crudeFrom) ref.crudeFrom.forEach(cid=>{
-                    connected.add(cid);
-                    drawLine(cid,id,'#f59e0b', vol * (crudeShare[cid]||0.1));
-                });
-            });
-        } else if(n.type==='refinery'){
-            connected.add('australia');
-            const vol = volToAU[n.id]||50;
-            drawLine(n.id,'australia','#3b82f6',vol);
-            if(n.crudeFrom) n.crudeFrom.forEach(cid=>{
-                connected.add(cid);
-                drawLine(cid,n.id,'#f59e0b', vol * (crudeShare[cid]||0.1));
-            });
-        } else if(n.type==='au_refinery'){
-            if(n.crudeFrom) n.crudeFrom.forEach(cid=>{
-                connected.add(cid);
-                drawLine(cid,n.id,'#10b981', n.id==='lytton'?109:120);
-            });
-        } else if(n.type==='crude'){
-            nodes.forEach(r=>{
-                if(r.crudeFrom&&r.crudeFrom.includes(n.id)){
-                    connected.add(r.id);
-                    const vol = (volToAU[r.id]||50) * (crudeShare[n.id]||0.1);
-                    drawLine(n.id,r.id,'#f59e0b', vol);
-                    if(r.type==='refinery'){
-                        connected.add('australia');
-                        drawLine(r.id,'australia','#3b82f6', volToAU[r.id]||50);
-                    }
-                }
-            });
-        } else if(n.type==='choke'){
-            if(n.id==='hormuz'){
-                ['saudi','uae','iraq','kuwait'].forEach(cid=>{
-                    connected.add(cid);
-                    nodes.forEach(r=>{
-                        if(r.crudeFrom&&r.crudeFrom.includes(cid)){
-                            connected.add(r.id);
-                            const vol = (volToAU[r.id]||50) * (crudeShare[cid]||0.1);
-                            drawLine(cid,r.id,'#f59e0b', vol);
-                            if(r.type==='refinery'){
-                                connected.add('australia');
-                                drawLine(r.id,'australia','#3b82f6', volToAU[r.id]||50);
-                            }
-                        }
-                    });
-                });
-            } else if(n.id==='malacca'){
-                auSuppliers.forEach(id=>{
-                    connected.add(id);connected.add('australia');
-                    drawLine(id,'australia','#3b82f6', volToAU[id]||50);
-                });
-            }
-        }
-        dimAll(connected);
-    }
-
-    // --- INIT MAP ---
-    function initMap(){
-        if(map) return;
-        const light = isLight();
-        map = L.map('leaflet-map',{
-            center:[-5,90], zoom:3, zoomControl:false,
-            attributionControl:false, scrollWheelZoom:true,
-            worldCopyJump:true
-        });
-        (light ? lightTile : darkTile).addTo(map);
-        L.control.zoom({position:'bottomright'}).addTo(map);
-        L.control.attribution({position:'bottomleft'}).addTo(map);
-
-        // Create markers
-        nodes.forEach(n=>{
-            const m = L.marker([n.lat,n.lon],{icon:makeIcon(n,false)})
-                .addTo(map)
-                .bindPopup(popupHtml(n),{className:'smap-popup',maxWidth:300});
-            m._nodeData = n;
-            m.on('mouseover',()=>showConnections(n));
-            m.on('mouseout',()=>{clearLines();dimAll(null);});
-            m.on('click',()=>showConnections(n));
-            markers.push(m);
-        });
-
-        // Clicking map bg clears
-        map.on('click',()=>{clearLines();dimAll(null);});
-    }
-
-    // --- THEME SWITCH ---
-    window._updateMapTheme = function(){
-        if(!map) return;
-        const light = isLight();
-        map.eachLayer(l=>{if(l instanceof L.TileLayer) map.removeLayer(l);});
-        (light ? lightTile : darkTile).addTo(map);
-    };
-
-    // --- SCROLL TRIGGER + INIT ---
-    const mapObs = new IntersectionObserver(entries=>{
-        entries.forEach(e=>{ if(e.isIntersecting) initMap(); });
-    }, {rootMargin:'20% 0px'});
-    mapObs.observe(mapEl);
-
-    ScrollTrigger.create({
-        trigger:'#supply-map',
-        start:'top 80%',
-        end:'bottom 20%',
-        onEnter: initMap,
-        onEnterBack: initMap
-    });
-
-    // Fade in
-    gsap.from('#supply-map .sect-label, #supply-map h2, #supply-map .lead',{
-        y:30, opacity:0, stagger:0.1, duration:0.8,
-        scrollTrigger:{trigger:'#supply-map',start:'top 75%'}
-    });
+  const obs=new IntersectionObserver(e=>{e.forEach(en=>{if(en.isIntersecting) initMap()})},{rootMargin:'20% 0px'});
+  obs.observe(mapEl);
+  ScrollTrigger.create({trigger:'#supply-map',start:'top 80%',onEnter:initMap,onEnterBack:initMap});
 })();
 
 // ===== THEME TOGGLE =====
 (function(){
-    const btn = document.getElementById('themeToggle');
-    const saved = localStorage.getItem('au-fuel-theme');
-    if(saved === 'light') applyTheme('light');
-
-    btn.addEventListener('click', ()=>{
-        const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-        applyTheme(next);
-        localStorage.setItem('au-fuel-theme', next);
-    });
-
-    function applyTheme(t){
-        if(t === 'light'){
-            document.documentElement.dataset.theme = 'light';
-            btn.innerHTML = '&#9728;';
-            if(window._globeMat){
-                window._globeMat.color.setHex(0x93a3bf);
-                window._globeMat.opacity = 0.35;
-            }
-            if(window._glowMat){
-                window._glowMat.color.setHex(0x2563eb);
-                window._glowMat.opacity = 0.06;
-            }
-        } else {
-            delete document.documentElement.dataset.theme;
-            btn.innerHTML = '&#9790;';
-            if(window._globeMat){
-                window._globeMat.color.setHex(0x1a2744);
-                window._globeMat.opacity = 0.25;
-            }
-            if(window._glowMat){
-                window._glowMat.color.setHex(0x3b82f6);
-                window._glowMat.opacity = 0.04;
-            }
-        }
-        if(window._updateMapTheme) window._updateMapTheme();
-    }
+  const btn=document.getElementById('themeToggle');
+  const saved=localStorage.getItem('au-fuel-theme');
+  if(saved==='light') apply('light');
+  btn.addEventListener('click',()=>{const next=document.documentElement.dataset.theme==='light'?'dark':'light';apply(next);localStorage.setItem('au-fuel-theme',next)});
+  function apply(t){
+    if(t==='light'){document.documentElement.dataset.theme='light';btn.innerHTML='&#9728;';}
+    else{delete document.documentElement.dataset.theme;btn.innerHTML='&#9790;';}
+    if(window._updateMapTheme) window._updateMapTheme();
+  }
 })();
 </script>
 </body>
